@@ -1,0 +1,21 @@
+<button
+    type="button"
+    class="dex-tile dex-tile--{{ row.status.value }} type-{{ row.type1 }}"
+    hx-post="/saves/{{ save.id }}/pokemon/{{ row.pokemon_id }}/cycle?dex={{ active_pokedex_id or '' }}"
+    hx-swap="outerHTML"
+    title="{{ row.name }} – Status: {{ row.status.value }} (klicken zum Wechseln)"
+>
+    <span class="dex-tile__num">#{{ row.dex_num }}</span>
+    <img class="dex-tile__sprite"
+         src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{{ row.national_dex_num }}.png"
+         loading="lazy" alt="{{ row.name }}"
+         onerror="this.style.visibility='hidden'">
+    <span class="dex-tile__name">{{ row.name }}</span>
+    {% if row.is_legendary or row.is_mythical %}<span class="dex-tile__badge">★</span>{% endif %}
+    {% if row.is_form %}<span class="dex-tile__form-badge">F</span>{% endif %}
+</button>
+{% if include_progress_oob %}
+<div id="progress-panel" hx-swap-oob="true">
+    {% include "partials/progress_panel.html" %}
+</div>
+{% endif %}

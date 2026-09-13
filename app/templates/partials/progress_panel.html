@@ -1,0 +1,26 @@
+{% if progress.overall.total %}
+<div class="d-flex justify-content-between small mb-1">
+    <span>Gesamt</span>
+    <span>{{ progress.overall.caught }} gefangen · {{ progress.overall.seen }} gesehen · {{ progress.overall.total }} gesamt</span>
+</div>
+<div class="progress mb-2" style="height: 8px;">
+    <div class="progress-bar bg-success" style="width: {{ ((progress.overall.caught / progress.overall.total * 100)) | round(1) }}%"></div>
+</div>
+{% if progress.per_dex|length > 1 %}
+<div class="row g-2">
+    {% for d in progress.per_dex %}
+    <div class="col-6 col-md-4">
+        <div class="small text-muted">{{ d.name }}{% if d.is_national %} (national){% endif %}</div>
+        <div class="progress" style="height: 5px;">
+            {% if d.total %}
+            <div class="progress-bar bg-secondary" style="width: {{ ((d.caught / d.total * 100)) | round(1) }}%"></div>
+            {% endif %}
+        </div>
+        <div class="small">{{ d.caught }}/{{ d.total }}</div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% else %}
+<p class="small text-muted mb-0">Kein Dex für dieses Spiel synchronisiert.</p>
+{% endif %}

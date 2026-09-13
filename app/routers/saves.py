@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
+from sqlalchemy.orm import Session
+
+from ..database import get_db
+from ..models import Game, SaveFile
+from ..progress import save_progress
+
+router = APIRouter()
+templates = Jinja2Templates(directory="app/templates")
+
+
+@router.get("/")
+def index(request: Request, db: Session = Depends(get_db)):
+    saves = db.query(SaveFile).order_by(SaveFile.created_at.desc()).all()
+    progress = {save.id: save_progress(db, save) for save in saves}
+    return templates.TemplateResponse(
+        "index.html", {"request": request, "saves": saves, "progress": progress}
+    )
+
+
+@router.get("/saves/new")
+def new_save_form(request: Request, db: Session = Depends(get_db)):
+    games = db.query(Game).order_by(Game.gen, Game.name).all()
+    return templates.TemplateResponse("new_save.html", {"request": request, "games": games, "no_data": not games})
+
+
+@router.post("/saves")
+def create_save(
+    label: str = Form(...),
+    game_id: str = Form(...),
+    trainer_name: str = Form(""),
+    notes: str = Form(""),
+    track_seen: str = Form("1"),
+    hide_forms: str = Form("0"),
+    db: Session = Depends(get_db),
+):
+    save = SaveFile(
+        label=label.strip(),
+        game_id=game_id,
+        trainer_name=trainer_name.strip() or None,
+        notes=notes.strip() or None,
+        track_seen=track_seen == "1",
+        hide_forms=hide_forms == "1",
+    )
+    db.add(save)
+    db.commit()
+    db.refresh(save)
+    return RedirectResponse(url=f"/saves/{save.id}", status_code=303)
+
+
+@router.get("/saves/{save_id}/edit")
+def edit_save_form(request: Request, save_id: int, db: Session = Depends(get_db)):
+    save = db.get(SaveFile, save_id)
+    if not save:
+        raise HTTPException(status_code=404, detail="Spielstand nicht gefunden")
+    return templates.TemplateResponse("edit_save.html", {"request": request, "save": save})
+
+
+@router.post("/saves/{save_id}/edit")
+def update_save(
+    save_id: int,
+    label: str = Form(...),
+    trainer_name: str = Form(""),
+    notes: str = Form(""),
+    track_seen: str = Form("1"),
+    hide_forms: str = Form("0"),
+    db: Session = Depends(get_db),
+):
+    save = db.get(SaveFile, save_id)
+    if not save:
+        raise HTTPException(status_code=404, detail="Spielstand nicht gefunden")
+    save.label = label.strip()
+    save.trainer_name = trainer_name.strip() or None
+    save.notes = notes.strip() or None
+    save.track_seen = track_seen == "1"
+    save.hide_forms = hide_forms == "1"
+    db.commit()
+    return RedirectResponse(url=f"/saves/{save_id}", status_code=303)
+
+
+@router.post("/saves/{save_id}/delete")
+def delete_save(save_id: int, db: Session = Depends(get_db)):
+    save = db.get(SaveFile, save_id)
+    if save:
+        db.delete(save)
+        db.commit()
+    return RedirectResponse(url="/", status_code=303)

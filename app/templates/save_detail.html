@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ save.label }} – BoxDex{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+        <h1 class="h4 mb-1">{{ save.label }}</h1>
+        <p class="text-muted mb-0">
+            {{ save.game.name }}{% if save.trainer_name %} · Trainer: {{ save.trainer_name }}{% endif %}
+            · <span class="badge text-bg-light border">{% if save.track_seen %}3 Stufen{% else %}2 Stufen{% endif %}</span>
+            · <span class="badge text-bg-light border">{% if save.hide_forms %}Formen ausgeblendet{% else %}Formen sichtbar{% endif %}</span>
+        </p>
+    </div>
+    <div>
+        <a href="/saves/{{ save.id }}/edit" class="btn btn-outline-secondary btn-sm">Bearbeiten</a>
+        <a href="/" class="btn btn-outline-secondary btn-sm">← Übersicht</a>
+    </div>
+</div>
+
+<div id="progress-panel" class="mb-3">
+    {% include "partials/progress_panel.html" %}
+</div>
+
+{% if progress.per_dex|length > 1 %}
+<ul class="nav nav-tabs mb-3">
+    {% for d in progress.per_dex %}
+    <li class="nav-item">
+        <a class="nav-link {% if d.id == active_pokedex_id %}active{% endif %}" href="/saves/{{ save.id }}?dex={{ d.id }}">
+            {{ d.name }} <span class="text-muted small">({{ d.caught }}/{{ d.total }})</span>
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}
+
+<form class="row g-2 mb-3 align-items-center"
+      hx-get="/saves/{{ save.id }}/grid"
+      hx-target="#dex-grid"
+      hx-trigger="input changed delay:300ms from:input[name='q'], change from:select[name='status']">
+    <input type="hidden" name="dex" value="{{ active_pokedex_id or '' }}">
+    <div class="col-auto">
+        <select name="status" class="form-select form-select-sm">
+            <option value="" {% if status_filter == "" %}selected{% endif %}>Alle</option>
+            <option value="unknown" {% if status_filter == "unknown" %}selected{% endif %}>Unbekannt</option>
+            <option value="seen" {% if status_filter == "seen" %}selected{% endif %}>Gesehen</option>
+            <option value="caught" {% if status_filter == "caught" %}selected{% endif %}>Gefangen</option>
+        </select>
+    </div>
+    <div class="col-auto flex-grow-1">
+        <input type="text" name="q" class="form-control form-control-sm" placeholder="Pokemon suchen…" value="{{ search }}">
+    </div>
+</form>
+
+<div id="dex-grid">
+    {% include "partials/dex_grid.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+<div class="mb-2 text-muted small">{{ rows | length }} Einträge</div>
+<div class="dex-grid">
+    {% for row in rows %}
+        {% include "partials/pokemon_cell.html" %}
+    {% else %}
+    <p class="text-muted">Keine Einträge gefunden.</p>
+    {% endfor %}
+</div>

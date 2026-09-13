@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Neuer Spielstand{% endblock %}
+{% block content %}
+<h1 class="h4 mb-4">Neuen Spielstand anlegen</h1>
+
+{% if no_data %}
+<div class="alert alert-warning">
+    Es sind noch keine Spiele-Referenzdaten vorhanden.
+    Bitte erst <code>python cli.py sync</code> ausführen und die Seite neu laden.
+</div>
+{% else %}
+<form action="/saves" method="post" class="col-12 col-md-8 col-lg-6">
+    <div class="mb-3">
+        <label class="form-label">Bezeichnung</label>
+        <input type="text" name="label" class="form-control" placeholder="z.B. Schild - Hauptspielstand" required>
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Spiel</label>
+        <select name="game_id" class="form-select" required>
+            <option value="" disabled selected>-- bitte wählen --</option>
+            {% for game in games %}
+            <option value="{{ game.id }}">{{ game.name }} (Gen {{ game.gen }})</option>
+            {% endfor %}
+        </select>
+        <div class="form-text">Alle Dexe dieses Spiels (z.B. Regional- + Nationaldex) werden automatisch getrackt.</div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label d-block">Status-Modus</label>
+        <div class="form-check">
+            <input class="form-check-input" type="radio" name="track_seen" id="track-seen-full" value="1" checked>
+            <label class="form-check-label" for="track-seen-full">
+                3 Stufen: unbekannt → gesehen → gefangen
+            </label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="radio" name="track_seen" id="track-seen-simple" value="0">
+            <label class="form-check-label" for="track-seen-simple">
+                2 Stufen: unbekannt → gefangen (kein "gesehen")
+            </label>
+        </div>
+        <div class="form-text">Lässt sich später jederzeit unter „Bearbeiten" ändern.</div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label d-block">Formen</label>
+        <div class="form-check">
+            <input class="form-check-input" type="radio" name="hide_forms" id="hide-forms-off" value="0" checked>
+            <label class="form-check-label" for="hide-forms-off">Formen anzeigen (z.B. regionale Varianten)</label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="radio" name="hide_forms" id="hide-forms-on" value="1">
+            <label class="form-check-label" for="hide-forms-on">Formen ausblenden</label>
+        </div>
+        <div class="form-text">Lässt sich später jederzeit unter „Bearbeiten" ändern.</div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Trainername (optional)</label>
+        <input type="text" name="trainer_name" class="form-control">
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Notizen (optional)</label>
+        <textarea name="notes" class="form-control" rows="2"></textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Anlegen</button>
+    <a href="/" class="btn btn-outline-secondary">Abbrechen</a>
+</form>
+{% endif %}
+{% endblock %}
