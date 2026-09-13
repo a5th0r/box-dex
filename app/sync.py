@@ -41,6 +41,7 @@ def _upsert_games(db: Session, games: list[dict]) -> None:
                 name=g["name"],
                 gen=g["gen"],
                 series=g["series"],
+                game_type=g.get("type", "game"),
                 release_date=g.get("releaseDate"),
                 region=g.get("region"),
                 platforms=g.get("platforms", []),

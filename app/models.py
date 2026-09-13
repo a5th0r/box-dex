@@ -21,7 +21,15 @@ class CatchStatus(str, enum.Enum):
 
 
 class Game(Base):
-    """Ein Spiel/Set aus PokePC (z.B. 'Schwert', 'Karmesin'). id = PokePC game id."""
+    """Ein Spiel/Set aus PokePC (z.B. 'Schwert', 'Karmesin'). id = PokePC game id.
+
+    PokePC listet jede Version auf 3-4 Ebenen: 'superset' (z.B. "Rot, Blau &
+    Gelb"), 'set' (z.B. "Schwert & Schild"), das einzelne 'game' (z.B.
+    "Schwert") und 'dlc' (z.B. "Die Insel der Rüstung"). Fuer BoxDex sind nur
+    einzelne, tatsaechlich spielbare Versionen relevant ('game') - DLC-Dexe
+    sind bereits in den pokedexes des zugehoerigen Basisspiels enthalten,
+    gehen beim Ausblenden von 'dlc'-Eintraegen also nicht verloren.
+    """
 
     __tablename__ = "games"
 
@@ -29,6 +37,7 @@ class Game(Base):
     name: Mapped[str] = mapped_column(String(50))
     gen: Mapped[int] = mapped_column(Integer)
     series: Mapped[str] = mapped_column(String(20))
+    game_type: Mapped[str] = mapped_column(String(20), default="game")  # game | set | superset | dlc
     release_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
     region: Mapped[str | None] = mapped_column(String(50), nullable=True)
     platforms: Mapped[list] = mapped_column(JSON, default=list)

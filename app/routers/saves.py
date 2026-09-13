@@ -24,7 +24,12 @@ def index(request: Request, db: Session = Depends(get_db)):
 
 @router.get("/saves/new")
 def new_save_form(request: Request, db: Session = Depends(get_db)):
-    games = db.query(Game).order_by(Game.gen, Game.name).all()
+    games = (
+        db.query(Game)
+        .filter(Game.game_type == "game")
+        .order_by(Game.gen, Game.name)
+        .all()
+    )
     return templates.TemplateResponse("new_save.html", {"request": request, "games": games, "no_data": not games})
 
 

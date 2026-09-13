@@ -47,6 +47,12 @@ cli.py              `python cli.py sync`
 - **Game / PokemonSpecies / Pokedex / PokedexEntry**: 1:1 aus PokePC gesynct,
   read-only aus Sicht der App. `Game.pokedexes` verweist auf die Pokedex-IDs,
   die in diesem Spiel existieren (oft Regional- + Nationaldex).
+  `Game.game_type` unterscheidet PokePCs vier Ebenen: `superset` (z.B. "Rot,
+  Blau & Gelb"), `set` (z.B. "Schwert & Schild"), das einzelne `game` (z.B.
+  "Schwert") und `dlc` (z.B. "Die Insel der Rüstung"). Die Spiele-Auswahl
+  beim Anlegen eines Spielstands zeigt nur `game_type == "game"` – DLC-Dexe
+  gehen dabei nicht verloren, sie stecken schon in den `pokedexes` des
+  zugehörigen Basisspiels (z.B. hat "Schwert" `galar-isle-armor` mit drin).
 - **SaveFile**: ein eigener Spielstand ("Schild – Hauptspielstand"),
   verweist auf ein `Game`. Trackt automatisch **alle** Dexe dieses Spiels
   gemeinsam – es gibt keine Dex-Auswahl mehr beim Anlegen.
