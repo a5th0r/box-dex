@@ -5,7 +5,7 @@
     <div>
         <h1 class="h4 mb-1">{{ save.label }}</h1>
         <p class="text-muted mb-0">
-            {{ save.game.name }}{% if save.trainer_name %} · Trainer: {{ save.trainer_name }}{% endif %}
+            {{ save.game.name }}{% if save.trainer_name %} · Trainer: {{ save.trainer_name }}{% endif %}{% if save.trainer_id %} · Trainer-ID: {{ save.trainer_id }}{% endif %}
             · <span class="badge text-bg-light border">{% if save.track_seen %}3 Stufen{% else %}2 Stufen{% endif %}</span>
             · <span class="badge text-bg-light border">{% if save.hide_forms %}Formen ausgeblendet{% else %}Formen sichtbar{% endif %}</span>
         </p>

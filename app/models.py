@@ -117,6 +117,7 @@ class SaveFile(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     label: Mapped[str] = mapped_column(String(120))
     trainer_name: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    trainer_id: Mapped[str | None] = mapped_column(String(50), nullable=True)
     game_id: Mapped[str] = mapped_column(ForeignKey("games.id"))
     notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

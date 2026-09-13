@@ -16,6 +16,7 @@ from sqlalchemy.engine import Engine
 _PENDING_COLUMNS: list[tuple[str, str, str]] = [
     ("save_files", "track_seen", "BOOLEAN NOT NULL DEFAULT 1"),
     ("save_files", "hide_forms", "BOOLEAN NOT NULL DEFAULT 0"),
+    ("save_files", "trainer_id", "VARCHAR(50)"),
     ("games", "game_type", "VARCHAR(20) NOT NULL DEFAULT 'game'"),
 ]
 

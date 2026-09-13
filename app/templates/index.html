@@ -21,6 +21,7 @@
                 <p class="text-muted small mb-2">
                     {{ save.game.name }}
                     {% if save.trainer_name %} · Trainer: {{ save.trainer_name }}{% endif %}
+                    {% if save.trainer_id %} · ID: {{ save.trainer_id }}{% endif %}
                 </p>
                 <div class="mb-3">
                     {% with progress = progress[save.id] %}

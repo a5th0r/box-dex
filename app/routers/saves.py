@@ -38,6 +38,7 @@ def create_save(
     label: str = Form(...),
     game_id: str = Form(...),
     trainer_name: str = Form(""),
+    trainer_id: str = Form(""),
     notes: str = Form(""),
     track_seen: str = Form("1"),
     hide_forms: str = Form("0"),
@@ -47,6 +48,7 @@ def create_save(
         label=label.strip(),
         game_id=game_id,
         trainer_name=trainer_name.strip() or None,
+        trainer_id=trainer_id.strip() or None,
         notes=notes.strip() or None,
         track_seen=track_seen == "1",
         hide_forms=hide_forms == "1",
@@ -70,6 +72,7 @@ def update_save(
     save_id: int,
     label: str = Form(...),
     trainer_name: str = Form(""),
+    trainer_id: str = Form(""),
     notes: str = Form(""),
     track_seen: str = Form("1"),
     hide_forms: str = Form("0"),
@@ -80,6 +83,7 @@ def update_save(
         raise HTTPException(status_code=404, detail="Spielstand nicht gefunden")
     save.label = label.strip()
     save.trainer_name = trainer_name.strip() or None
+    save.trainer_id = trainer_id.strip() or None
     save.notes = notes.strip() or None
     save.track_seen = track_seen == "1"
     save.hide_forms = hide_forms == "1"
