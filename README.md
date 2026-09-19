@@ -76,12 +76,12 @@ itself:
    all and login will silently fail.
 2. **The real client IP reaches BoxDex**, not just the proxy's IP -
    otherwise every visitor shares one rate-limit bucket. With Caddy, that
-   generally just works; with other proxies check that
-   `request.client.host` (used in `app/routers/auth.py`) reflects the
-   actual visitor, not the proxy hop. Render's own free tier already
-   handles this correctly via the `--forwarded-allow-ips` flag in
-   `render.yaml` (see below) - Render's edge is the only way to reach the
-   service, so trusting it there is safe.
+   generally just works. On Render specifically, add `--proxy-headers
+   --forwarded-allow-ips='*'` to the start command (see below) so Render's
+   edge-supplied `X-Forwarded-For` is trusted - safe there because
+   Render's edge is the only way to reach the service. With other
+   proxies, check that `request.client.host` (used in
+   `app/routers/auth.py`) reflects the actual visitor, not the proxy hop.
 
 ## Deploying to Render + Neon
 
@@ -90,39 +90,64 @@ Fly.io have both dropped theirs. One caveat: Render's *own* free Postgres
 now expires 30 days after creation, so Neon (which doesn't have that
 limit) is the right pairing for the database, same as anime-birthdays.
 
+There's no `render.yaml` blueprint here - set the service up directly in
+Render's dashboard, it's a handful of fields.
+
 ### 1. Create the database (Neon)
 
 1. Sign up at [neon.tech](https://neon.tech) (no card required) and create
    a project.
 2. Copy the **pooled** connection string from the dashboard (the default
-   one Neon shows you) - it already includes `?sslmode=require`. It looks
-   like `postgresql://user:password@ep-xxx-pooler.region.aws.neon.tech/dbname?sslmode=require`.
-   The pooled endpoint (PgBouncer) handles reconnects from Render's cold
-   starts more gracefully than a direct connection.
+   one Neon shows you) - it already includes `?sslmode=require`.
+3. **Important:** prepend `+psycopg` to the scheme - Neon gives you
+   `postgresql://...`, but BoxDex uses the psycopg 3 driver
+   (`psycopg[binary]` in `requirements.txt`), and SQLAlchemy only picks
+   that driver up if the URL says so explicitly. So turn
+   `postgresql://user:password@ep-xxx-pooler.region.aws.neon.tech/dbname?sslmode=require`
+   into
+   `postgresql+psycopg://user:password@ep-xxx-pooler.region.aws.neon.tech/dbname?sslmode=require`.
+   Without this, the app fails at startup with
+   `ModuleNotFoundError: No module named 'psycopg2'` (SQLAlchemy's
+   default driver for a bare `postgresql://` URL is still psycopg2, which
+   isn't installed here on purpose - psycopg2-binary doesn't reliably
+   build on Render's Python 3.13 image, hence psycopg 3 instead).
 
 ### 2. Generate your auth credentials locally
 
 ```bash
-python cli.py hash-password   # prompts for a password, prints a bcrypt hash
+python cli.py generate-secret  # -> SECRET_KEY
+python cli.py hash-password    # prompts for a password, prints -> AUTH_PASSWORD_HASH
 ```
 
-Keep the password and the printed hash handy for the next step - `SECRET_KEY`
-doesn't need generating manually, Render's blueprint creates it for you.
-
-### 3. Push to GitHub, then deploy on Render
+### 3. Push to GitHub, then create the service on Render
 
 1. Push this repo to a GitHub repo (Render deploys from a repo, not a zip
    upload).
-2. On [Render](https://render.com): **New** → **Blueprint**, connect the
-   repo. Render detects `render.yaml` and shows the web service it's about
-   to create (`plan: free`).
-3. Before clicking deploy, fill in the three env vars marked `sync: false`
-   in the blueprint - Render prompts for these in the UI:
-   - `DATABASE_URL` → the Neon pooled connection string from step 1
+2. On [Render](https://render.com): **New** → **Web Service**, connect the
+   repo, plan **Free**.
+3. **Build Command:** `pip install -r requirements.txt`
+4. **Start Command:**
+   `uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'`
+   (the `--proxy-headers`/`--forwarded-allow-ips` part is optional but
+   recommended - see the login rate limiter note above; drop it if you'd
+   rather keep the command minimal, it only affects rate-limit accuracy,
+   not whether the app runs)
+5. **Environment** → add these vars:
+   - `PYTHON_VERSION` → `3.13.14` (Render doesn't reliably pick this up
+     from `.python-version` - set it explicitly here)
+   - `DATABASE_URL` → the Neon connection string from step 1, with
+     `+psycopg` added
    - `AUTH_USERNAME` → your login username
-   - `AUTH_PASSWORD_HASH` → the hash from step 2
-4. Deploy. `SECRET_KEY` is generated automatically; everything else comes
-   from `render.yaml`.
+   - `AUTH_PASSWORD_HASH` → from step 2
+   - `SECRET_KEY` → from step 2
+   - `POKEPC_BASE_URL` → `https://pokepc.github.io/dataset`
+   - `SYNC_CONCURRENCY` → `10`
+   - `SESSION_MAX_AGE_DAYS` → `30`
+   - `SESSION_COOKIE_SECURE` → `true`
+   - `LOGIN_RATE_LIMIT_ATTEMPTS` → `5`
+   - `LOGIN_RATE_LIMIT_WINDOW_MINUTES` → `15`
+6. **Health Check Path:** `/login`
+7. Deploy.
 
 ### 4. First boot
 
@@ -177,8 +202,9 @@ app/
     dex.py          Dex grid per save, status toggle via HTMX
   templates/        Jinja2 (Bootstrap + HTMX, no dedicated JS framework)
 cli.py              `python cli.py sync` / `generate-secret` / `hash-password`
-render.yaml         Render Blueprint for deployment (see below)
-.python-version     Python version pin, read by Render's build
+.python-version     Python version pin for local tooling (pyenv etc.) -
+                    Render needs PYTHON_VERSION set manually in its
+                    dashboard, it doesn't reliably read this file
 ```
 
 ## Data model (short version)
