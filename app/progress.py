@@ -22,13 +22,18 @@ def save_progress(db: Session, save: SaveFile) -> dict:
     # Order as defined in the game (game.pokedexes), not alphabetical.
     ordered_dexes = [dexes_by_id[pid] for pid in game_pokedex_ids if pid in dexes_by_id]
 
+    entries_query = db.query(PokedexEntry.pokedex_id, PokedexEntry.pokemon_id).filter(
+        PokedexEntry.pokedex_id.in_(game_pokedex_ids)
+    )
+    if save.hide_forms:
+        # Keep this in sync with the row filtering in routers/dex.py's
+        # _dex_rows() - otherwise the progress numbers shown here wouldn't
+        # match what the (forms-hidden) grid actually displays.
+        entries_query = entries_query.filter(PokedexEntry.is_form.is_(False))
+
     pokemon_by_dex: dict[str, set[str]] = {}
     all_pokemon_ids: set[str] = set()
-    for pdex_id, pokemon_id in (
-        db.query(PokedexEntry.pokedex_id, PokedexEntry.pokemon_id)
-        .filter(PokedexEntry.pokedex_id.in_(game_pokedex_ids))
-        .all()
-    ):
+    for pdex_id, pokemon_id in entries_query.all():
         pokemon_by_dex.setdefault(pdex_id, set()).add(pokemon_id)
         all_pokemon_ids.add(pokemon_id)
 
