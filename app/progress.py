@@ -1,11 +1,10 @@
-"""Fortschrittsberechnung fuer einen Spielstand ueber (potenziell) mehrere Dexe.
+"""Progress calculation for a save across (potentially) multiple dexes.
 
-Ein Spiel kann mehrere Pokedexe haben (z.B. Regional- + Nationaldex). Der
-Fang-Status eines Pokemon ist pro Spielstand global (DexEntry.pokemon_id),
-weil dasselbe Pokemon in mehreren Dexen desselben Spiels auftauchen kann.
-'Gesamt' = Fortschritt ueber die Vereinigungsmenge aller Pokemon aus allen
-Dexen des Spiels; 'pro Dex' = Fortschritt nur innerhalb der Pokemon dieses
-einen Dex.
+A game can have several pokedexes (e.g. regional + national dex). A
+Pokemon's catch status is global per save (DexEntry.pokemon_id), because
+the same Pokemon can appear in multiple dexes of the same game. 'Overall'
+= progress across the union of all Pokemon from all of the game's dexes;
+'per dex' = progress within the Pokemon of just that one dex.
 """
 
 from __future__ import annotations
@@ -20,7 +19,7 @@ def save_progress(db: Session, save: SaveFile) -> dict:
 
     dexes = db.query(Pokedex).filter(Pokedex.id.in_(game_pokedex_ids)).all()
     dexes_by_id = {d.id: d for d in dexes}
-    # Reihenfolge wie im Spiel definiert (game.pokedexes), nicht alphabetisch.
+    # Order as defined in the game (game.pokedexes), not alphabetical.
     ordered_dexes = [dexes_by_id[pid] for pid in game_pokedex_ids if pid in dexes_by_id]
 
     pokemon_by_dex: dict[str, set[str]] = {}

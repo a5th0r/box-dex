@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Data sync – BoxDex{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">Data sync</h1>
+<p class="text-muted small mb-4">
+    Pulls the latest games, Pokemon, and pokedexes from PokePC. Safe to run
+    anytime — it's an upsert, not a reset, and your saves/progress are
+    never touched. Usually only needed after PokePC adds a new game.
+</p>
+{% include "partials/sync_status.html" %}
+{% endblock %}

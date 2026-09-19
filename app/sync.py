@@ -1,26 +1,43 @@
-"""Synchronisiert Referenzdaten (Games, Pokemon, Pokedexe) von PokePC in die lokale DB.
+"""Syncs reference data (games, pokemon, pokedexes) from PokePC into the local DB.
 
-Laeuft idempotent: bestehende Zeilen werden per Merge/Insert-or-Update
-aktualisiert. Gedacht zum manuellen Anstossen (`python cli.py sync`) oder
-per Cron/GitHub Action, analog zum monatlichen AniList-Sync von
-anime-birthdays - die PokePC-Daten aendern sich nur bei neuen Spielen/Events.
+Runs idempotently: existing rows are updated via merge/insert-or-update.
+Triggered either automatically once on first boot (ensure_initial_sync,
+see below), manually via `python cli.py sync`, or manually from the
+running app itself at /admin/sync - PokePC changes rarely enough that a
+scheduled job isn't worth it here.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import datetime
 
 from sqlalchemy.orm import Session
 
 from .database import SessionLocal
+from .covers import resolve_cover_url
 from .models import Game, Pokedex, PokedexEntry, PokemonSpecies
 from .pokepc_client import PokePCClient
 
-logger = logging.getLogger("pokedex_tracker.sync")
+logger = logging.getLogger("boxdex.sync")
 
-LANG = "eng"  # PokePC liefert Namen mehrsprachig; wir nutzen englisch als stabilen Schluessel.
-# Fuer eine deutsche UI koennte man hier "deu" verwenden bzw. beides speichern.
+LANG = "eng"  # PokePC provides names in multiple languages; we use English as a stable key.
+
+# In-memory status for the manual sync trigger and the auto-sync-on-boot
+# check (app/routers/admin.py polls this to show live progress). Resets on
+# every process restart - fine for a status display, this was never meant
+# to be a durable audit log.
+_sync_state: dict = {
+    "running": False,
+    "last_finished_at": None,  # datetime | None
+    "last_stats": None,  # dict | None
+    "last_error": None,  # str | None
+}
+
+
+def get_sync_state() -> dict:
+    return dict(_sync_state)
 
 
 async def _fetch_all(client: PokePCClient) -> tuple[list[dict], list[dict], list[dict]]:
@@ -42,6 +59,7 @@ def _upsert_games(db: Session, games: list[dict]) -> None:
                 gen=g["gen"],
                 series=g["series"],
                 game_type=g.get("type", "game"),
+                cover_url=resolve_cover_url(g["id"]),
                 release_date=g.get("releaseDate"),
                 region=g.get("region"),
                 platforms=g.get("platforms", []),
@@ -83,11 +101,11 @@ def _upsert_pokedexes(db: Session, pokedexes: list[dict]) -> None:
                 is_national=pdex.get("isNational", False),
             )
         )
-        # Entries komplett neu schreiben (einfacher als Diffen einzelner Zeilen).
-        # Manche Dexe listen dasselbe Pokemon (pid) mehrfach (z.B. zusaetzliche
-        # Slots/Notizen zum selben Eintrag) - fuer unsere Zwecke reicht der
-        # erste Vorkommen, weitere werden uebersprungen, sonst verletzt es den
-        # UniqueConstraint(pokedex_id, pokemon_id).
+        # Rewrite entries from scratch (simpler than diffing individual rows).
+        # Some dexes list the same Pokemon (pid) more than once (e.g. extra
+        # slots/notes for the same entry) - for our purposes the first
+        # occurrence is enough, further ones are skipped, otherwise it would
+        # violate UniqueConstraint(pokedex_id, pokemon_id).
         db.query(PokedexEntry).filter(PokedexEntry.pokedex_id == pdex["id"]).delete()
         seen_pids: set[str] = set()
         for position, entry in enumerate(pdex.get("entries", [])):
@@ -123,5 +141,53 @@ async def run_sync() -> dict[str, int]:
         db.close()
 
     stats = {"games": len(games), "pokemon": len(pokemon), "pokedexes": len(pokedexes)}
-    logger.info("Sync abgeschlossen: %s", stats)
+    logger.info("Sync complete: %s", stats)
     return stats
+
+
+async def run_sync_tracked() -> None:
+    """Runs run_sync() while updating _sync_state, guarding against overlap.
+
+    Used by both the auto-sync-on-boot check and the manual /admin/sync
+    trigger, so a status page can show one consistent picture regardless
+    of which path started the sync.
+    """
+    if _sync_state["running"]:
+        logger.info("Sync already running - ignoring this trigger.")
+        return
+
+    _sync_state["running"] = True
+    _sync_state["last_error"] = None
+    try:
+        stats = await run_sync()
+        _sync_state["last_stats"] = stats
+        _sync_state["last_finished_at"] = datetime.utcnow()
+    except Exception as exc:
+        _sync_state["last_error"] = str(exc)
+        logger.exception("Sync failed")
+    finally:
+        _sync_state["running"] = False
+
+
+async def ensure_initial_sync() -> None:
+    """Runs the sync automatically on boot, but only if the DB is still empty.
+
+    Matters for Render's free tier: the container restarts from scratch on
+    every spin-up after idling out, but with Postgres (Neon) as the DB the
+    data persists across those restarts - so without this check, every
+    spin-up would needlessly re-sync ~1600 Pokemon from PokePC before
+    serving the first request. With it, this only ever runs once, right
+    after the very first deploy. Later re-syncs (e.g. once PokePC adds a
+    new game) are triggered manually - see /admin/sync.
+    """
+    db = SessionLocal()
+    try:
+        has_data = db.query(Game.id).first() is not None
+    finally:
+        db.close()
+
+    if has_data:
+        return
+
+    logger.info("No games in the database yet - running the initial PokePC sync...")
+    await run_sync_tracked()

@@ -3,7 +3,7 @@
     class="dex-tile dex-tile--{{ row.status.value }} type-{{ row.type1 }}"
     hx-post="/saves/{{ save.id }}/pokemon/{{ row.pokemon_id }}/cycle?dex={{ active_pokedex_id or '' }}"
     hx-swap="outerHTML"
-    title="{{ row.name }} – Status: {{ row.status.value }} (klicken zum Wechseln)"
+    title="{{ row.name }} – Status: {{ row.status.value }} (click to cycle)"
 >
     <span class="dex-tile__num">#{{ row.dex_num }}</span>
     <img class="dex-tile__sprite"

@@ -63,7 +63,7 @@ def create_save(
 def edit_save_form(request: Request, save_id: int, db: Session = Depends(get_db)):
     save = db.get(SaveFile, save_id)
     if not save:
-        raise HTTPException(status_code=404, detail="Spielstand nicht gefunden")
+        raise HTTPException(status_code=404, detail="Save not found")
     return templates.TemplateResponse("edit_save.html", {"request": request, "save": save})
 
 
@@ -80,7 +80,7 @@ def update_save(
 ):
     save = db.get(SaveFile, save_id)
     if not save:
-        raise HTTPException(status_code=404, detail="Spielstand nicht gefunden")
+        raise HTTPException(status_code=404, detail="Save not found")
     save.label = label.strip()
     save.trainer_name = trainer_name.strip() or None
     save.trainer_id = trainer_id.strip() or None

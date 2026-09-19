@@ -1,61 +1,63 @@
 {% extends "base.html" %}
-{% block title %}{{ save.label }} bearbeiten – BoxDex{% endblock %}
+{% block title %}Edit {{ save.label }} – BoxDex{% endblock %}
 {% block content %}
-<h1 class="h4 mb-4">Spielstand bearbeiten</h1>
+<h1 class="h4 mb-4">Edit save</h1>
 
 <form action="/saves/{{ save.id }}/edit" method="post" class="col-12 col-md-8 col-lg-6">
     <div class="mb-3">
-        <label class="form-label">Bezeichnung</label>
+        <label class="form-label">Label</label>
         <input type="text" name="label" class="form-control" value="{{ save.label }}" required>
     </div>
     <div class="mb-3">
-        <label class="form-label">Spiel</label>
+        <label class="form-label">Game</label>
         <input type="text" class="form-control" value="{{ save.game.name }} (Gen {{ save.game.gen }})" disabled>
-        <div class="form-text">Das Spiel eines Spielstands lässt sich nicht nachträglich ändern,
-            da sonst der bisherige Fang-Fortschritt nicht mehr zum Dex passt. Bei Bedarf stattdessen
-            einen neuen Spielstand anlegen. Alle Dexe dieses Spiels werden automatisch getrackt.</div>
+        <div class="form-text">A save's game can't be changed afterwards, since the existing catch
+            progress wouldn't match the dex anymore. Create a new save instead if needed.
+            All dexes for this game are tracked automatically.</div>
     </div>
     <div class="mb-3">
-        <label class="form-label d-block">Status-Modus</label>
+        <label class="form-label d-block">Status mode</label>
         <div class="form-check">
             <input class="form-check-input" type="radio" name="track_seen" id="track-seen-full" value="1" {% if save.track_seen %}checked{% endif %}>
             <label class="form-check-label" for="track-seen-full">
-                3 Stufen: unbekannt → gesehen → gefangen
+                3 states: unknown → seen → caught
             </label>
         </div>
         <div class="form-check">
             <input class="form-check-input" type="radio" name="track_seen" id="track-seen-simple" value="0" {% if not save.track_seen %}checked{% endif %}>
             <label class="form-check-label" for="track-seen-simple">
-                2 Stufen: unbekannt → gefangen (kein "gesehen")
+                2 states: unknown → caught (no "seen")
             </label>
         </div>
-        <div class="form-text">Ein bereits als "gesehen" markiertes Pokemon zählt im 2-Stufen-Modus
-            als "noch nicht gefangen" - ein Klick fängt es direkt.</div>
+        <div class="form-text">A Pokemon already marked "seen" counts as "not yet caught" in
+            2-state mode - one click catches it directly.</div>
     </div>
     <div class="mb-3">
-        <label class="form-label d-block">Formen</label>
+        <label class="form-label d-block">Forms</label>
         <div class="form-check">
             <input class="form-check-input" type="radio" name="hide_forms" id="hide-forms-off" value="0" {% if not save.hide_forms %}checked{% endif %}>
-            <label class="form-check-label" for="hide-forms-off">Formen anzeigen (z.B. regionale Varianten)</label>
+            <label class="form-check-label" for="hide-forms-off">Show forms (e.g. regional variants)</label>
         </div>
         <div class="form-check">
             <input class="form-check-input" type="radio" name="hide_forms" id="hide-forms-on" value="1" {% if save.hide_forms %}checked{% endif %}>
-            <label class="form-check-label" for="hide-forms-on">Formen ausblenden</label>
+            <label class="form-check-label" for="hide-forms-on">Hide forms</label>
+        </div>
+    </div>
+    <div class="row mb-3">
+        <div class="col-8">
+            <label class="form-label">Trainer name</label>
+            <input type="text" name="trainer_name" class="form-control" value="{{ save.trainer_name or '' }}">
+        </div>
+        <div class="col-4">
+            <label class="form-label">Trainer ID</label>
+            <input type="text" name="trainer_id" class="form-control" value="{{ save.trainer_id or '' }}" placeholder="e.g. 12345" inputmode="numeric" maxlength="20">
         </div>
     </div>
     <div class="mb-3">
-        <label class="form-label">Trainername</label>
-        <input type="text" name="trainer_name" class="form-control" value="{{ save.trainer_name or '' }}">
-    </div>
-    <div class="mb-3">
-        <label class="form-label">Trainer-ID</label>
-        <input type="text" name="trainer_id" class="form-control" value="{{ save.trainer_id or '' }}">
-    </div>
-    <div class="mb-3">
-        <label class="form-label">Notizen</label>
+        <label class="form-label">Notes</label>
         <textarea name="notes" class="form-control" rows="2">{{ save.notes or '' }}</textarea>
     </div>
-    <button type="submit" class="btn btn-primary">Speichern</button>
-    <a href="/saves/{{ save.id }}" class="btn btn-outline-secondary">Abbrechen</a>
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a href="/saves/{{ save.id }}" class="btn btn-outline-secondary">Cancel</a>
 </form>
 {% endblock %}

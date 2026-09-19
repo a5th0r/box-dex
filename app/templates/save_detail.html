@@ -2,17 +2,22 @@
 {% block title %}{{ save.label }} – BoxDex{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-start mb-3">
-    <div>
-        <h1 class="h4 mb-1">{{ save.label }}</h1>
-        <p class="text-muted mb-0">
-            {{ save.game.name }}{% if save.trainer_name %} · Trainer: {{ save.trainer_name }}{% endif %}{% if save.trainer_id %} · Trainer-ID: {{ save.trainer_id }}{% endif %}
-            · <span class="badge text-bg-light border">{% if save.track_seen %}3 Stufen{% else %}2 Stufen{% endif %}</span>
-            · <span class="badge text-bg-light border">{% if save.hide_forms %}Formen ausgeblendet{% else %}Formen sichtbar{% endif %}</span>
-        </p>
+    <div class="d-flex align-items-start gap-3">
+        {% if save.game.cover_url %}
+        <img src="{{ save.game.cover_url }}" alt="{{ save.game.name }}" class="save-detail__cover">
+        {% endif %}
+        <div>
+            <h1 class="h4 mb-1">{{ save.label }}</h1>
+            <p class="text-muted mb-0">
+                {{ save.game.name }}{% if save.trainer_name %} · Trainer: {{ save.trainer_name }}{% endif %}{% if save.trainer_id %} (ID: {{ save.trainer_id }}){% endif %}
+                · <span class="badge text-bg-light border">{% if save.track_seen %}3 states{% else %}2 states{% endif %}</span>
+                · <span class="badge text-bg-light border">{% if save.hide_forms %}Forms hidden{% else %}Forms visible{% endif %}</span>
+            </p>
+        </div>
     </div>
     <div>
-        <a href="/saves/{{ save.id }}/edit" class="btn btn-outline-secondary btn-sm">Bearbeiten</a>
-        <a href="/" class="btn btn-outline-secondary btn-sm">← Übersicht</a>
+        <a href="/saves/{{ save.id }}/edit" class="btn btn-outline-secondary btn-sm">Edit</a>
+        <a href="/" class="btn btn-outline-secondary btn-sm">← Overview</a>
     </div>
 </div>
 
@@ -39,14 +44,14 @@
     <input type="hidden" name="dex" value="{{ active_pokedex_id or '' }}">
     <div class="col-auto">
         <select name="status" class="form-select form-select-sm">
-            <option value="" {% if status_filter == "" %}selected{% endif %}>Alle</option>
-            <option value="unknown" {% if status_filter == "unknown" %}selected{% endif %}>Unbekannt</option>
-            <option value="seen" {% if status_filter == "seen" %}selected{% endif %}>Gesehen</option>
-            <option value="caught" {% if status_filter == "caught" %}selected{% endif %}>Gefangen</option>
+            <option value="" {% if status_filter == "" %}selected{% endif %}>All</option>
+            <option value="unknown" {% if status_filter == "unknown" %}selected{% endif %}>Unknown</option>
+            <option value="seen" {% if status_filter == "seen" %}selected{% endif %}>Seen</option>
+            <option value="caught" {% if status_filter == "caught" %}selected{% endif %}>Caught</option>
         </select>
     </div>
     <div class="col-auto flex-grow-1">
-        <input type="text" name="q" class="form-control form-control-sm" placeholder="Pokemon suchen…" value="{{ search }}">
+        <input type="text" name="q" class="form-control form-control-sm" placeholder="Search Pokemon…" value="{{ search }}">
     </div>
 </form>
 

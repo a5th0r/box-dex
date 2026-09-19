@@ -1,10 +1,10 @@
-"""Duenner Client fuer die statische PokePC-Dataset-API.
+"""Thin client for the static PokePC dataset API.
 
-Die API ist ein per GitHub Pages gehostetes, statisches JSON-Dateisystem
-(kein klassisches REST-Backend), siehe https://pokepc.github.io/dataset/
-und https://pokepc.github.io/dataset/openapi.json. Es gibt also keine
-Query-Parameter/Pagination - man laedt Index-Dateien (Listen von IDs) und
-danach pro ID die Detail-Datei.
+The API is a static JSON file system hosted via GitHub Pages (not a
+classic REST backend), see https://pokepc.github.io/dataset/ and
+https://pokepc.github.io/dataset/openapi.json. So there's no query
+parameters/pagination - you load index files (lists of ids) and then the
+detail file per id.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ class PokePCClient:
         async with httpx.AsyncClient(timeout=30.0) as client:
             return await asyncio.gather(*(self._get(client, p) for p in paths))
 
-    # -- Indizes -----------------------------------------------------------
+    # -- Indices -------------------------------------------------------------
 
     async def game_ids(self) -> list[str]:
         (data,) = await self._get_many(["/data/indices/games.json"])
@@ -46,7 +46,7 @@ class PokePCClient:
         (data,) = await self._get_many(["/data/indices/pokedexes.json"])
         return data
 
-    # -- Detail-Dateien ------------------------------------------------------
+    # -- Detail files ---------------------------------------------------------
 
     async def games(self, ids: list[str]) -> list[dict]:
         return await self._get_many([f"/data/games/{i}.json" for i in ids])

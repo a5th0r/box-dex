@@ -1,7 +1,7 @@
 {% if progress.overall.total %}
 <div class="d-flex justify-content-between small mb-1">
-    <span>Gesamt</span>
-    <span>{{ progress.overall.caught }} gefangen · {{ progress.overall.seen }} gesehen · {{ progress.overall.total }} gesamt</span>
+    <span>Overall</span>
+    <span>{{ progress.overall.caught }} caught · {{ progress.overall.seen }} seen · {{ progress.overall.total }} total</span>
 </div>
 <div class="progress mb-2" style="height: 8px;">
     <div class="progress-bar bg-success" style="width: {{ ((progress.overall.caught / progress.overall.total * 100)) | round(1) }}%"></div>
@@ -22,5 +22,5 @@
 </div>
 {% endif %}
 {% else %}
-<p class="small text-muted mb-0">Kein Dex für dieses Spiel synchronisiert.</p>
+<p class="small text-muted mb-0">No dex synced for this game.</p>
 {% endif %}

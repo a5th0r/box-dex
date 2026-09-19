@@ -1,37 +1,41 @@
 {% extends "base.html" %}
-{% block title %}Meine Spielstände – BoxDex{% endblock %}
+{% block title %}My Saves – BoxDex{% endblock %}
 {% block content %}
-<h1 class="h4 mb-4">Meine Spielstände</h1>
+<h1 class="h4 mb-4">My Saves</h1>
 
 {% if not saves %}
 <div class="alert alert-info">
-    Noch keine Spielstände angelegt.
-    <a href="/saves/new">Ersten Spielstand anlegen</a>.
+    No saves yet.
+    <a href="/saves/new">Create your first save</a>.
     <br>
-    <small>Falls die Spiele-Liste dort leer ist, zuerst <code>python cli.py sync</code> ausführen,
-    um die PokePC-Referenzdaten zu laden.</small>
+    <small>If the game list there is empty, run <code>python cli.py sync</code> first
+    to load the PokePC reference data.</small>
 </div>
 {% else %}
 <div class="row g-3">
     {% for save in saves %}
     <div class="col-12 col-md-6 col-lg-4">
         <div class="card h-100 shadow-sm">
+            {% if save.game.cover_url %}
+            <img src="{{ save.game.cover_url }}" class="save-card__cover" alt="{{ save.game.name }}" loading="lazy">
+            {% else %}
+            <div class="save-card__cover save-card__cover--placeholder">{{ save.game.name }}</div>
+            {% endif %}
             <div class="card-body">
                 <h5 class="card-title mb-1">{{ save.label }}</h5>
                 <p class="text-muted small mb-2">
                     {{ save.game.name }}
-                    {% if save.trainer_name %} · Trainer: {{ save.trainer_name }}{% endif %}
-                    {% if save.trainer_id %} · ID: {{ save.trainer_id }}{% endif %}
+                    {% if save.trainer_name %} · Trainer: {{ save.trainer_name }}{% endif %}{% if save.trainer_id %} (ID: {{ save.trainer_id }}){% endif %}
                 </p>
                 <div class="mb-3">
                     {% with progress = progress[save.id] %}
                     {% include "partials/progress_panel.html" %}
                     {% endwith %}
                 </div>
-                <a href="/saves/{{ save.id }}" class="btn btn-primary btn-sm">Dex öffnen</a>
+                <a href="/saves/{{ save.id }}" class="btn btn-primary btn-sm">Open dex</a>
                 <form action="/saves/{{ save.id }}/delete" method="post" class="d-inline"
-                      onsubmit="return confirm('Spielstand wirklich löschen?');">
-                    <button type="submit" class="btn btn-outline-danger btn-sm">Löschen</button>
+                      onsubmit="return confirm('Delete this save?');">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
                 </form>
             </div>
         </div>

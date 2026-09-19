@@ -18,21 +18,21 @@ def _next_status(current: CatchStatus, track_seen: bool) -> CatchStatus:
         order = [CatchStatus.unknown, CatchStatus.seen, CatchStatus.caught]
         idx = order.index(current) if current in order else 0
         return order[(idx + 1) % len(order)]
-    # 2-Stufen-Modus: unbekannt <-> gefangen. Ein evtl. noch vorhandener
-    # "gesehen"-Altbestand (z.B. nach Umschalten von 3 auf 2 Stufen) zaehlt
-    # dabei als "noch nicht gefangen" - ein Klick faengt es direkt.
+    # 2-state mode: unknown <-> caught. A leftover "seen" status (e.g.
+    # after switching from 3 to 2 states) counts as "not yet caught" -
+    # one click catches it directly.
     return CatchStatus.unknown if current == CatchStatus.caught else CatchStatus.caught
 
 
 def _get_save_or_404(db: Session, save_id: int) -> SaveFile:
     save = db.get(SaveFile, save_id)
     if not save:
-        raise HTTPException(status_code=404, detail="Spielstand nicht gefunden")
+        raise HTTPException(status_code=404, detail="Save not found")
     return save
 
 
 def _resolve_active_pokedex_id(save: SaveFile, requested: str | None) -> str | None:
-    """Welcher Dex-Tab ist aktiv: der angeforderte (wenn gueltig fuer dieses Spiel) oder der erste."""
+    """Which dex tab is active: the requested one (if valid for this game) or the first one."""
     available = save.game.pokedexes or []
     if requested and requested in available:
         return requested
@@ -47,7 +47,7 @@ def _dex_rows(
     search: str = "",
     hide_forms: bool = False,
 ) -> list[dict]:
-    """Verbindet die Eintraege EINES bestimmten Dex mit dem (spielstand-globalen) Fang-Status."""
+    """Joins the entries of ONE specific dex with the (save-global) catch status."""
     entries = (
         db.query(PokedexEntry, PokemonSpecies)
         .join(PokemonSpecies, PokemonSpecies.id == PokedexEntry.pokemon_id)
@@ -142,7 +142,7 @@ def cycle_status(request: Request, save_id: int, pokemon_id: str, dex: str = "",
     save = _get_save_or_404(db, save_id)
     species = db.get(PokemonSpecies, pokemon_id)
     if not species:
-        raise HTTPException(status_code=404, detail="Pokemon nicht bekannt")
+        raise HTTPException(status_code=404, detail="Unknown Pokemon")
 
     entry = (
         db.query(DexEntry)
@@ -176,8 +176,8 @@ def cycle_status(request: Request, save_id: int, pokemon_id: str, dex: str = "",
         "status": entry.status,
         "is_shiny": entry.is_shiny,
     }
-    # Fortschritts-Panel wird per Out-of-Band-Swap mitaktualisiert, damit
-    # Gesamt- und Pro-Dex-Fortschritt nach jedem Klick sofort stimmen.
+    # The progress panel is updated via out-of-band swap so overall and
+    # per-dex progress are correct immediately after every click.
     progress = save_progress(db, save)
     return templates.TemplateResponse(
         "partials/pokemon_cell.html",

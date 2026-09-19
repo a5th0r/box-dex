@@ -1,0 +1,30 @@
+<div id="sync-status"
+     {% if state.running %}hx-get="/admin/sync/status" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+
+    {% if state.running %}
+    <div class="alert alert-info d-flex align-items-center gap-2 mb-3">
+        <span class="spinner-border spinner-border-sm"></span>
+        Sync running - this usually takes a minute or two…
+    </div>
+    {% elif state.last_error %}
+    <div class="alert alert-danger mb-3">
+        Last sync failed: {{ state.last_error }}
+    </div>
+    {% elif state.last_finished_at %}
+    <div class="alert alert-success mb-3">
+        Last sync finished {{ state.last_finished_at.strftime('%Y-%m-%d %H:%M UTC') }} —
+        {{ state.last_stats.games }} games, {{ state.last_stats.pokemon }} Pokemon, {{ state.last_stats.pokedexes }} dexes.
+    </div>
+    {% else %}
+    <div class="alert alert-secondary mb-3">
+        No sync recorded since this server process started. This status resets on every
+        restart — if data already loads fine in the game picker, no need to trigger one.
+    </div>
+    {% endif %}
+
+    <form method="post" action="/admin/sync">
+        <button type="submit" class="btn btn-primary" {% if state.running %}disabled{% endif %}>
+            {% if state.running %}Syncing…{% else %}Trigger sync now{% endif %}
+        </button>
+    </form>
+</div>
