@@ -185,13 +185,13 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
     --bs-btn-box-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
 }
 .btn-outline-secondary {
-    --bs-btn-color: var(--bx-white);
-    --bs-btn-border-color: var(--bx-white-dim);
-    --bs-btn-hover-color: var(--bx-black);
-    --bs-btn-hover-bg: var(--bx-white);
+    --bs-btn-color: var(--bx-black);
+    --bs-btn-border-color: var(--bx-black-soft);
+    --bs-btn-hover-color: var(--bx-white);
+    --bs-btn-hover-bg: var(--bx-black);
     --bs-btn-hover-border-color: var(--bx-black);
-    --bs-btn-active-color: var(--bx-black);
-    --bs-btn-active-bg: var(--bx-white-dim);
+    --bs-btn-active-color: var(--bx-white);
+    --bs-btn-active-bg: var(--bx-black-soft);
     --bs-btn-active-border-color: var(--bx-black);
     --bs-btn-box-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
 }
@@ -219,6 +219,17 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
     box-shadow: var(--bx-shadow-hard);
 }
 .card-title { font-weight: 700; }
+
+/* =========================================================================
+   Modals — same dialogue-box treatment as cards
+   ========================================================================= */
+.modal-content {
+    border: 3px solid var(--bx-black);
+    border-radius: .5rem;
+    box-shadow: var(--bx-shadow-hard);
+    color: var(--bx-black);
+}
+.modal-header, .modal-footer { border-color: var(--bx-black-soft); }
 
 /* =========================================================================
    Forms — inputs read as small white slots
@@ -321,7 +332,7 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
    ========================================================================= */
 .dex-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
     gap: 10px;
 }
 
@@ -348,9 +359,9 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
     box-shadow: 1px 1px 0 var(--bx-black);
 }
 
-.dex-tile__num { font-size: .65rem; color: var(--bx-black-soft); align-self: flex-start; font-weight: 600; }
-.dex-tile__sprite { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; }
-.dex-tile__name { font-size: .7rem; text-align: center; margin-top: 2px; color: var(--bx-black); font-weight: 600; }
+.dex-tile__num { font-size: .8rem; color: var(--bx-black-soft); align-self: flex-start; font-weight: 600; }
+.dex-tile__sprite { width: 72px; height: 72px; object-fit: contain; image-rendering: pixelated; }
+.dex-tile__name { font-size: .85rem; text-align: center; margin-top: 2px; color: var(--bx-black); font-weight: 600; }
 .dex-tile__badge { position: absolute; top: 2px; right: 4px; color: var(--bx-gold-dark); } /* legendary/mythical star - kept gold on purpose */
 .dex-tile__form-badge {
     position: absolute; bottom: 2px; right: 4px;
@@ -360,7 +371,7 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
 
 .dex-tile--unknown { opacity: .4; filter: grayscale(1); }
 .dex-tile--seen { border-color: var(--bx-black); border-style: dashed; }
-.dex-tile--caught { border-color: var(--bx-red); background: var(--bx-white); }
+.dex-tile--caught { border-color: #bfbfbf; background: var(--bx-white); }
 
 /* Type colors as a left accent stripe - kept as the real in-game type
    colors, unchanged, since they're part of the subject matter itself */

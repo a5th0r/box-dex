@@ -33,14 +33,64 @@
                     {% endwith %}
                 </div>
                 <a href="/saves/{{ save.id }}" class="btn btn-primary btn-sm">Open dex</a>
-                <form action="/saves/{{ save.id }}/delete" method="post" class="d-inline"
-                      onsubmit="return confirm('Delete this save?');">
-                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
-                </form>
+                <button type="button" class="btn btn-outline-danger btn-sm"
+                        data-bs-toggle="modal" data-bs-target="#deleteSaveModal"
+                        data-save-id="{{ save.id }}" data-save-label="{{ save.label }}">
+                    Delete
+                </button>
             </div>
         </div>
     </div>
     {% endfor %}
 </div>
+
+<div class="modal fade" id="deleteSaveModal" tabindex="-1" aria-labelledby="deleteSaveModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteSaveModalLabel">Delete save</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>This permanently deletes <strong class="delete-save-name"></strong> and all of
+                    its catch progress. This can't be undone.</p>
+                <label for="deleteSaveConfirmInput" class="form-label">
+                    Type <strong class="delete-save-name"></strong> to confirm
+                </label>
+                <input type="text" id="deleteSaveConfirmInput" class="form-control" autocomplete="off" autocapitalize="off">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteSaveForm" method="post" action="">
+                    <button type="submit" id="deleteSaveConfirmButton" class="btn btn-outline-danger" disabled>Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var modal = document.getElementById('deleteSaveModal');
+    var nameEls = modal.querySelectorAll('.delete-save-name');
+    var input = document.getElementById('deleteSaveConfirmInput');
+    var confirmBtn = document.getElementById('deleteSaveConfirmButton');
+    var form = document.getElementById('deleteSaveForm');
+    var expectedLabel = '';
+
+    modal.addEventListener('show.bs.modal', function (event) {
+        var button = event.relatedTarget;
+        expectedLabel = button.dataset.saveLabel;
+        form.action = '/saves/' + button.dataset.saveId + '/delete';
+        nameEls.forEach(function (el) { el.textContent = expectedLabel; });
+        input.value = '';
+        confirmBtn.disabled = true;
+    });
+
+    input.addEventListener('input', function () {
+        confirmBtn.disabled = input.value !== expectedLabel;
+    });
+})();
+</script>
 {% endif %}
 {% endblock %}
