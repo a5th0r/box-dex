@@ -241,14 +241,19 @@ out-of-band swap after every tile click.
 ## Other features
 
 - **Look & feel**: `app/static/css/style.css` reskins Bootstrap 5.3 into a
-  retro handheld-game look (Game Boy-era Pokemon dialogue boxes) - cream
-  panels with a thick ink-navy border and a hard offset shadow, chunky
-  buttons that visibly "press" on click, a pixel display font (Press
-  Start 2P) for page titles, and a more legible pixel-styled sans
-  (Pixelify Sans) for everything else. Bootstrap's grid/layout classes
-  are untouched - only components (buttons, cards, forms, alerts, nav-tabs,
-  badges, progress bars, navbar) are reskinned, mostly via Bootstrap's own
-  CSS custom properties rather than fighting selector specificity.
+  retro handheld-game look, colored after a real Poke Ball - a black page
+  canvas (the band), white dialogue-box panels (the shell) with a thick
+  border and a hard offset shadow, and red for every primary action.
+  Fittingly, "caught" uses red too (a filled tile), "seen" is a black
+  dashed outline (sketched but empty), chunky buttons visibly "press" on
+  click, a pixel display font (Press Start 2P) is used for page titles,
+  and a more legible pixel-styled sans (Pixelify Sans) carries everything
+  else. Green/gold are kept only as narrow functional exceptions (generic
+  "sync succeeded" alerts, legendary/mythical star marker), not theme
+  colors. Bootstrap's grid/layout classes are untouched - only components
+  (buttons, cards, forms, alerts, nav-tabs, badges, progress bars, navbar)
+  are reskinned, mostly via Bootstrap's own CSS custom properties rather
+  than fighting selector specificity.
 
 - **Cover artwork**: creating a save shows a cover grid instead of a
   dropdown (`app/covers.py`); game covers also appear on every save card
