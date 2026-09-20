@@ -240,6 +240,16 @@ out-of-band swap after every tile click.
 
 ## Other features
 
+- **Look & feel**: `app/static/css/style.css` reskins Bootstrap 5.3 into a
+  retro handheld-game look (Game Boy-era Pokemon dialogue boxes) - cream
+  panels with a thick ink-navy border and a hard offset shadow, chunky
+  buttons that visibly "press" on click, a pixel display font (Press
+  Start 2P) for page titles, and a more legible pixel-styled sans
+  (Pixelify Sans) for everything else. Bootstrap's grid/layout classes
+  are untouched - only components (buttons, cards, forms, alerts, nav-tabs,
+  badges, progress bars, navbar) are reskinned, mostly via Bootstrap's own
+  CSS custom properties rather than fighting selector specificity.
+
 - **Cover artwork**: creating a save shows a cover grid instead of a
   dropdown (`app/covers.py`); game covers also appear on every save card
   in the overview and small on the detail page. Source:

@@ -1,7 +1,315 @@
+/* =========================================================================
+   BoxDex — retro handheld-game skin on top of Bootstrap 5.3
+   =========================================================================
+   Bootstrap's grid/layout classes (container, row, col-*) are left
+   completely untouched. Everything below reskins Bootstrap's *components*
+   (buttons, cards, forms, alerts, nav-tabs, progress, badges, navbar) plus
+   our own custom classes (.dex-tile, .game-picker__*, save covers).
+
+   Design language: the Game Boy-era Pokemon dialogue box. Cream panels
+   with a thick ink-navy border and a hard (zero-blur) drop shadow, chunky
+   buttons that physically "press" on click, a dot-matrix screen texture
+   on the page canvas, and a pixel display font reserved for moments of
+   emphasis (page titles) while a more legible pixel-styled sans carries
+   all the information-dense UI text.
+
+   Bootstrap internals note (verified against the real 5.3.3 source):
+   component variables like --bs-btn-bg, --bs-btn-active-bg, and focus-ring
+   colors are HARDCODED hex per component in Bootstrap's compiled CSS, not
+   references to --bs-primary etc. - so those need direct overrides below.
+   Card/alert/progress-track colors and every border-radius DO cascade
+   from root variables, so those are retheme'd once at :root.
+   ========================================================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+    /* ---- Palette --------------------------------------------------- */
+    --bx-ink: #1b1f3b;          /* page canvas, borders, ink text on light panels */
+    --bx-ink-soft: #323768;     /* secondary borders, muted text on light panels */
+    --bx-parchment: #f6f1e2;    /* dialogue-box / panel fill */
+    --bx-parchment-dim: #e8dfc4;/* hover/alt fill on panels */
+    --bx-red: #e3350d;          /* primary action */
+    --bx-red-dark: #ad2909;
+    --bx-green: #3f9142;        /* success / caught */
+    --bx-green-dark: #2b6b30;
+    --bx-gold: #ffcb05;         /* accent / seen / focus ring */
+    --bx-gold-dark: #cc9e00;
+    --bx-blue: #2f5c8a;         /* info accent */
+    --bx-blue-dark: #203f5e;
+
+    --bx-shadow-hard: 4px 4px 0 var(--bx-ink);
+    --bx-shadow-hard-sm: 3px 3px 0 var(--bx-ink);
+
+    /* ---- Bootstrap root variables (these DO cascade into components) - */
+    --bs-body-font-family: 'Pixelify Sans', system-ui, sans-serif;
+    --bs-body-bg: var(--bx-parchment);   /* governs card/dropdown/input fills, NOT the page canvas (see body{} below) */
+    --bs-body-color: var(--bx-ink);      /* safe default for light-panel text; page canvas sets its own color below */
+    --bs-border-color: var(--bx-ink);
+    --bs-border-color-translucent: rgba(27, 31, 59, .35);
+    --bs-border-radius: .5rem;
+    --bs-border-radius-sm: .3rem;
+    --bs-border-radius-lg: .75rem;
+    --bs-link-color: var(--bx-gold-dark);
+    --bs-link-color-rgb: 204, 158, 0;
+    --bs-link-hover-color: var(--bx-gold);
+    --bs-link-hover-color-rgb: 255, 203, 5;
+    --bs-emphasis-color: var(--bx-parchment);
+
+    --bs-primary: var(--bx-red);
+    --bs-primary-rgb: 227, 53, 13;
+    --bs-secondary: var(--bx-ink-soft);
+    --bs-secondary-rgb: 50, 55, 104;
+    --bs-success: var(--bx-green);
+    --bs-success-rgb: 63, 145, 66;
+    --bs-info: var(--bx-blue);
+    --bs-info-rgb: 47, 92, 138;
+    --bs-warning: var(--bx-gold);
+    --bs-warning-rgb: 255, 203, 5;
+    --bs-danger: var(--bx-red-dark);
+    --bs-danger-rgb: 173, 41, 9;
+    --bs-secondary-bg: var(--bx-parchment-dim); /* progress-bar track, disabled inputs */
+    --bs-secondary-bg-rgb: 232, 223, 196;
+
+    /* Subtle alert fills (light tint + dark emphasis text), root-cascaded */
+    --bs-success-bg-subtle: #e4f3e3; --bs-success-border-subtle: var(--bx-green); --bs-success-text-emphasis: var(--bx-green-dark);
+    --bs-danger-bg-subtle: #fbe4dd;  --bs-danger-border-subtle: var(--bx-red);   --bs-danger-text-emphasis: var(--bx-red-dark);
+    --bs-warning-bg-subtle: #fff6d6; --bs-warning-border-subtle: var(--bx-gold-dark); --bs-warning-text-emphasis: #8a6d00;
+    --bs-info-bg-subtle: #e2ecf4;    --bs-info-border-subtle: var(--bx-blue);   --bs-info-text-emphasis: var(--bx-blue-dark);
+    --bs-secondary-bg-subtle: var(--bx-parchment-dim); --bs-secondary-border-subtle: var(--bx-ink-soft); --bs-secondary-text-emphasis: var(--bx-ink-soft);
+}
+
+/* ---- Page canvas: dot-matrix screen texture, decoupled from --bs-body-bg
+   (which light components like cards/inputs use for their own fill) ---- */
+body {
+    background-color: var(--bx-ink);
+    background-image: radial-gradient(var(--bx-ink-soft) 1px, transparent 1.5px);
+    background-size: 20px 20px;
+    color: var(--bx-parchment);
+}
+
+/* Default muted text reads on the navy page canvas; inside light panels
+   (cards) it needs to flip to a muted ink tone - see override below. */
+.text-muted, .form-text { color: rgba(246, 241, 226, .65) !important; }
+.card .text-muted, .card-body .text-muted { color: var(--bx-ink-soft) !important; }
+
+/* ---- Headings: pixel display font reserved for real emphasis ---- */
+h1, .h1 {
+    font-family: 'Press Start 2P', 'Pixelify Sans', system-ui, sans-serif;
+    font-size: 1.1rem;
+    line-height: 1.6;
+    letter-spacing: .01em;
+}
+h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page titles */
+
+/* ---- Focus visibility (accessibility safety net, on top of any
+   per-component focus ring below) ---------------------------------- */
+:focus-visible {
+    outline: 3px solid var(--bx-gold);
+    outline-offset: 2px;
+}
+
+/* ---- Reduced motion: keep state changes instant, drop transform/shadow
+   animation ----------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    .btn, .dex-tile, .game-picker__card, .save-card:hover { transition: none !important; }
+}
+
+/* =========================================================================
+   Navbar — console header bar
+   ========================================================================= */
+.navbar {
+    background: var(--bx-ink) !important;
+    border-bottom: 4px solid var(--bx-gold);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, .25);
+}
+.navbar-brand {
+    font-family: 'Press Start 2P', 'Pixelify Sans', system-ui, sans-serif;
+    font-size: .85rem !important;
+    color: var(--bx-parchment) !important;
+}
+.navbar-brand:hover { color: var(--bx-gold) !important; }
+
+/* =========================================================================
+   Buttons — chunky, physically "pressable"
+   ========================================================================= */
+.btn {
+    --bs-btn-border-radius: .35rem;
+    --bs-btn-border-width: 3px;
+    --bs-btn-font-weight: 700;
+    --bs-btn-box-shadow: var(--bx-shadow-hard-sm);
+    --bs-btn-active-shadow: 0 0 0 var(--bx-ink);
+    --bs-btn-focus-box-shadow: 0 0 0 .2rem rgba(255, 203, 5, .5);
+    letter-spacing: .01em;
+    transform: translate(0, 0);
+    transition: transform .06s ease, box-shadow .06s ease, background-color .1s ease, color .1s ease;
+}
+/* The "press": shadow collapses and the button shifts into the space
+   the shadow occupied, giving tactile press feedback on click. */
+.btn:active, .btn.active {
+    transform: translate(3px, 3px) !important;
+    box-shadow: 0 0 0 var(--bx-ink) !important;
+}
+.btn:disabled, .btn.disabled {
+    box-shadow: none;
+    transform: none;
+}
+
+.btn-primary {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--bx-red);
+    --bs-btn-border-color: var(--bx-ink);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #ef4a22;
+    --bs-btn-hover-border-color: var(--bx-ink);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--bx-red-dark);
+    --bs-btn-active-border-color: var(--bx-ink);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: var(--bx-red);
+    --bs-btn-disabled-border-color: var(--bx-ink);
+}
+.btn-outline-light {
+    --bs-btn-color: var(--bx-parchment);
+    --bs-btn-border-color: var(--bx-parchment);
+    --bs-btn-hover-color: var(--bx-ink);
+    --bs-btn-hover-bg: var(--bx-parchment);
+    --bs-btn-hover-border-color: var(--bx-parchment);
+    --bs-btn-active-color: var(--bx-ink);
+    --bs-btn-active-bg: var(--bx-gold);
+    --bs-btn-active-border-color: var(--bx-parchment);
+    --bs-btn-box-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
+}
+.btn-outline-secondary {
+    --bs-btn-color: var(--bx-parchment);
+    --bs-btn-border-color: var(--bx-ink-soft);
+    --bs-btn-hover-color: var(--bx-ink);
+    --bs-btn-hover-bg: var(--bx-parchment);
+    --bs-btn-hover-border-color: var(--bx-ink);
+    --bs-btn-active-color: var(--bx-ink);
+    --bs-btn-active-bg: var(--bx-parchment-dim);
+    --bs-btn-active-border-color: var(--bx-ink);
+    --bs-btn-box-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
+}
+.btn-outline-danger {
+    --bs-btn-color: #ffb3a0;
+    --bs-btn-border-color: var(--bx-red);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--bx-red);
+    --bs-btn-hover-border-color: var(--bx-ink);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--bx-red-dark);
+    --bs-btn-active-border-color: var(--bx-ink);
+    --bs-btn-box-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
+}
+.btn-sm { --bs-btn-border-radius: .3rem; --bs-btn-border-width: 2px; }
+
+/* =========================================================================
+   Cards — the dialogue-box panel
+   ========================================================================= */
+.card {
+    --bs-card-bg: var(--bx-parchment);
+    --bs-card-border-width: 3px;
+    --bs-card-border-color: var(--bx-ink);
+    color: var(--bx-ink);
+    box-shadow: var(--bx-shadow-hard);
+}
+.card-title { font-weight: 700; }
+
+/* =========================================================================
+   Forms — inputs read as small parchment slots
+   ========================================================================= */
+.form-control, .form-select {
+    color: var(--bx-ink);
+    border-width: 3px;
+    border-color: var(--bx-ink);
+}
+.form-control::placeholder { color: var(--bx-ink-soft); opacity: .65; }
+.form-control:focus, .form-select:focus {
+    border-color: var(--bx-red);
+    box-shadow: 0 0 0 .2rem rgba(227, 53, 13, .25);
+}
+.form-select {
+    --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%231b1f3b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+.form-control-sm, .form-select-sm { border-width: 2px; }
+.form-check-input {
+    border-width: 2px;
+    border-color: var(--bx-ink);
+}
+.form-check-input:checked {
+    background-color: var(--bx-red);
+    border-color: var(--bx-ink);
+}
+.form-check-input:focus {
+    border-color: var(--bx-red);
+    box-shadow: 0 0 0 .2rem rgba(227, 53, 13, .25);
+}
+
+/* =========================================================================
+   Alerts — small in-game message boxes with a colored edge tab
+   ========================================================================= */
+.alert {
+    border-width: 3px;
+    border-left-width: 8px;
+    font-weight: 500;
+}
+
+/* =========================================================================
+   Badges — blocky, not pill-shaped
+   ========================================================================= */
+.badge {
+    border-radius: 4px;
+    font-family: 'Pixelify Sans', system-ui, sans-serif;
+    letter-spacing: .02em;
+}
+.badge.text-bg-light {
+    background-color: var(--bx-parchment) !important;
+    color: var(--bx-ink) !important;
+    border: 2px solid var(--bx-ink) !important;
+}
+
+/* =========================================================================
+   Progress bars — chunky HP-bar look
+   ========================================================================= */
+.progress {
+    background-color: var(--bx-parchment-dim);
+    border: 2px solid var(--bx-ink);
+    border-radius: .3rem;
+}
+.progress-bar { background-image: linear-gradient(rgba(255,255,255,.18), rgba(255,255,255,0) 55%); }
+
+/* =========================================================================
+   Nav-tabs — pressed game-menu tabs
+   ========================================================================= */
+.nav-tabs {
+    border-bottom: 3px solid var(--bx-parchment);
+    gap: 4px;
+}
+.nav-tabs .nav-link {
+    color: rgba(246, 241, 226, .7);
+    border: 3px solid transparent;
+    border-top-left-radius: .35rem;
+    border-top-right-radius: .35rem;
+    font-weight: 700;
+}
+.nav-tabs .nav-link:hover {
+    color: var(--bx-parchment);
+    border-color: transparent;
+}
+.nav-tabs .nav-link.active {
+    color: var(--bx-ink);
+    background-color: var(--bx-parchment);
+    border-color: var(--bx-ink) var(--bx-ink) var(--bx-parchment);
+}
+
+/* =========================================================================
+   Dex tiles — one Pokemon slot
+   ========================================================================= */
 .dex-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-    gap: 8px;
+    gap: 10px;
 }
 
 .dex-tile {
@@ -10,35 +318,41 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
-    border: 2px solid transparent;
+    border: 3px solid var(--bx-ink);
     border-radius: 10px;
     padding: 6px 4px 8px;
-    background: #fff;
+    background: var(--bx-parchment);
     cursor: pointer;
-    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    box-shadow: var(--bx-shadow-hard-sm);
+    transition: transform .08s ease, box-shadow .08s ease;
 }
 .dex-tile:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--bx-ink);
+}
+.dex-tile:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--bx-ink);
 }
 
-.dex-tile__num { font-size: 0.65rem; color: #888; align-self: flex-start; }
+.dex-tile__num { font-size: .65rem; color: var(--bx-ink-soft); align-self: flex-start; font-weight: 600; }
 .dex-tile__sprite { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; }
-.dex-tile__name { font-size: 0.7rem; text-align: center; margin-top: 2px; }
-.dex-tile__badge { position: absolute; top: 2px; right: 4px; color: #d4a017; }
+.dex-tile__name { font-size: .7rem; text-align: center; margin-top: 2px; color: var(--bx-ink); font-weight: 600; }
+.dex-tile__badge { position: absolute; top: 2px; right: 4px; color: var(--bx-gold-dark); }
 .dex-tile__form-badge {
     position: absolute; bottom: 2px; right: 4px;
-    font-size: 0.55rem; color: #495057; background: #e9ecef;
-    border-radius: 4px; padding: 0 3px; line-height: 1.3;
+    font-size: .55rem; color: var(--bx-parchment); background: var(--bx-ink-soft);
+    border-radius: 3px; padding: 0 3px; line-height: 1.3; font-weight: 700;
 }
 
-/* Status: unknown = grayed out, seen = normal with dashed border, caught = green border */
-.dex-tile--unknown { opacity: 0.35; filter: grayscale(1); }
-.dex-tile--seen { border-color: #adb5bd; border-style: dashed; }
-.dex-tile--caught { border-color: #2f9e44; background: #ebfbee; }
+/* Status: unknown = grayed out, seen = gold dashed border, caught = green filled */
+.dex-tile--unknown { opacity: .4; filter: grayscale(1); }
+.dex-tile--seen { border-color: var(--bx-gold-dark); border-style: dashed; }
+.dex-tile--caught { border-color: var(--bx-green); background: #e4f3e3; }
 
-/* Type colors as a left accent stripe */
-.dex-tile { border-left-width: 4px; }
+/* Type colors as a left accent stripe - kept as the real in-game type
+   colors, unchanged, since they're part of the subject matter itself */
+.dex-tile { border-left-width: 5px; }
 .type-normal   { border-left-color: #A8A77A; }
 .type-fire     { border-left-color: #EE8130; }
 .type-water    { border-left-color: #6390F0; }
@@ -58,41 +372,50 @@
 .type-steel    { border-left-color: #B7B7CE; }
 .type-fairy    { border-left-color: #D685AD; }
 
-/* Game selection when creating a save: cover grid instead of dropdown */
+/* =========================================================================
+   Game selection when creating a save: cover grid instead of dropdown
+   ========================================================================= */
 .game-picker__gen-label {
-    font-size: 0.75rem;
+    font-size: .75rem;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #888;
-    margin: 14px 0 6px;
+    letter-spacing: .06em;
+    color: var(--bx-gold);
+    margin: 16px 0 6px;
+    font-weight: 700;
 }
 .game-picker__gen-label:first-child { margin-top: 0; }
 .game-picker__grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-    gap: 8px;
+    gap: 10px;
 }
 .game-picker__card {
     display: flex;
     flex-direction: column;
     align-items: center;
-    border: 2px solid transparent;
+    border: 3px solid var(--bx-ink);
     border-radius: 10px;
     padding: 6px;
     cursor: pointer;
-    background: #fff;
-    transition: box-shadow 0.08s ease, border-color 0.08s ease;
+    background: var(--bx-parchment);
+    box-shadow: var(--bx-shadow-hard-sm);
+    transition: box-shadow .08s ease, transform .08s ease, border-color .08s ease;
 }
-.game-picker__card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.game-picker__card:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--bx-ink);
+}
 .game-picker__card:has(.game-picker__radio:checked) {
-    border-color: #0d6efd;
-    background: #eef5ff;
+    border-color: var(--bx-red);
+    background: #fdece6;
+    box-shadow: var(--bx-shadow-hard-sm), 0 0 0 3px rgba(227, 53, 13, .25);
 }
 .game-picker__radio {
     /* Intentionally not display:none - stays usable for screen readers/keyboard
        focus, but visually subtle at the card edge instead of a big native radio box. */
     align-self: flex-end;
     margin-bottom: -14px;
+    accent-color: var(--bx-red);
 }
 .game-picker__cover {
     width: 72px;
@@ -105,25 +428,31 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    font-size: 0.65rem;
-    color: #888;
-    background: #f1f3f5;
+    font-size: .65rem;
+    color: var(--bx-ink-soft);
+    background: var(--bx-parchment-dim);
+    border: 2px dashed var(--bx-ink-soft);
     padding: 4px;
     line-height: 1.2;
 }
 .game-picker__name {
-    font-size: 0.7rem;
+    font-size: .7rem;
     text-align: center;
     margin-top: 4px;
+    color: var(--bx-ink);
+    font-weight: 600;
 }
 
-/* Cover image at the top of the save card in the overview */
+/* =========================================================================
+   Cover image at the top of the save card in the overview
+   ========================================================================= */
 .save-card__cover {
     width: 100%;
     height: 140px;
     object-fit: contain;
-    background: #f1f3f5;
-    border-radius: 8px 8px 0 0;
+    background: var(--bx-parchment-dim);
+    border-bottom: 3px solid var(--bx-ink);
+    border-radius: calc(.5rem - 3px) calc(.5rem - 3px) 0 0;
     padding: 8px;
 }
 .save-card__cover--placeholder {
@@ -131,17 +460,23 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    color: #888;
-    font-size: 0.8rem;
+    color: var(--bx-ink-soft);
+    font-size: .8rem;
+    font-weight: 600;
     padding: 8px;
+    border-bottom: 3px solid var(--bx-ink);
 }
 
-/* Small cover thumbnail on the detail page */
+/* =========================================================================
+   Small cover thumbnail on the detail page
+   ========================================================================= */
 .save-detail__cover {
     width: 56px;
     height: 56px;
     object-fit: contain;
-    background: #f1f3f5;
+    background: var(--bx-parchment);
+    border: 3px solid var(--bx-ink);
     border-radius: 6px;
     padding: 4px;
+    box-shadow: var(--bx-shadow-hard-sm);
 }
