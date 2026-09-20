@@ -181,6 +181,13 @@ a restart just means the process is fresh, not that the data is gone
   effectively unlimited (750h > the hours in a month).
 - Custom domains get a free TLS cert automatically if you want something
   nicer than `*.onrender.com`.
+- **Stale connections**: Neon closes idle server-side connections after a
+  short timeout (its pooler/autosuspend behavior). `app/database.py` sets
+  `pool_pre_ping=True` and `pool_recycle=300` on the engine specifically
+  for this - SQLAlchemy quietly discards and reopens a dead connection
+  instead of surfacing `OperationalError: SSL connection has been closed
+  unexpectedly`. Verified by killing a live Postgres connection mid-test
+  and confirming the next request still returns 200 instead of crashing.
 
 ## Project structure
 
