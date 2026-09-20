@@ -8,16 +8,16 @@
 
    Palette: a real Poke Ball is red on top, white on the bottom, with a
    black band locking the two halves together (plus a light silver/gray
-   highlight on the shell). That maps directly onto the UI: black page
-   canvas (the band), white dialogue-box panels (the shell), red for
-   every primary action and - fittingly - for "caught" itself, since a
-   caught Pokemon is literally what's inside the red half of the ball.
-   Green/gold are kept only as narrow functional exceptions (generic
-   "operation succeeded" system alerts, "legendary" star marker) rather
-   than theme colors, so they don't compete with the red/white/black
-   identity. A pixel display font (Press Start 2P) is reserved for page
-   titles; a more legible pixel-styled sans (Pixelify Sans) carries all
-   information-dense UI text.
+   highlight on the shell). That maps onto the UI as a white page canvas
+   and white dialogue-box panels (the shell), a black navbar band and
+   black borders/text (the equator), and red for every primary action
+   and - fittingly - for "caught" itself, since a caught Pokemon is
+   literally what's inside the red half of the ball. Green/gold are kept
+   only as narrow functional exceptions (generic "operation succeeded"
+   system alerts, "legendary" star marker) rather than theme colors, so
+   they don't compete with the red/white/black identity. A pixel display
+   font (Press Start 2P) is reserved for page titles; a more legible
+   pixel-styled sans (Pixelify Sans) carries all information-dense UI text.
 
    Bootstrap internals note (verified against the real 5.3.3 source):
    component variables like --bs-btn-bg, --bs-btn-active-bg, and focus-ring
@@ -83,19 +83,18 @@
     --bs-secondary-bg-subtle: var(--bx-white-dim); --bs-secondary-border-subtle: var(--bx-black-soft); --bs-secondary-text-emphasis: var(--bx-black-soft);
 }
 
-/* ---- Page canvas: dot-matrix screen texture, decoupled from --bs-body-bg
-   (which white components like cards/inputs use for their own fill) --- */
+/* ---- Page canvas: subtle paper-dot texture, decoupled from --bs-body-bg
+   (which panels/inputs also use for their own fill - same white here,
+   kept as separate rules so either can change independently later) ---- */
 body {
-    background-color: var(--bx-black);
-    background-image: radial-gradient(var(--bx-black-soft) 1px, transparent 1.5px);
+    background-color: var(--bx-white);
+    background-image: radial-gradient(var(--bx-white-dim) 1.5px, transparent 2px);
     background-size: 20px 20px;
-    color: var(--bx-white);
+    color: var(--bx-black);
 }
 
-/* Default muted text reads on the black page canvas; inside white panels
-   (cards) it needs to flip to a muted black tone - see override below. */
-.text-muted, .form-text { color: rgba(255, 255, 255, .6) !important; }
-.card .text-muted, .card-body .text-muted { color: var(--bx-black-soft) !important; }
+/* Muted text - page and panels are both white now, one tone covers both. */
+.text-muted, .form-text { color: var(--bx-black-soft) !important; }
 
 /* ---- Headings: pixel display font reserved for real emphasis ---- */
 h1, .h1 {
@@ -280,7 +279,7 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
    ========================================================================= */
 .progress {
     background-color: var(--bx-white-dim);
-    border: 2px solid var(--bx-black);
+    border: 3px solid var(--bx-black);
     border-radius: .3rem;
 }
 .progress-bar { background-image: linear-gradient(rgba(255,255,255,.18), rgba(255,255,255,0) 55%); }
@@ -295,18 +294,18 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
    Nav-tabs — pressed game-menu tabs
    ========================================================================= */
 .nav-tabs {
-    border-bottom: 3px solid var(--bx-white);
+    border-bottom: 3px solid var(--bx-black);
     gap: 4px;
 }
 .nav-tabs .nav-link {
-    color: rgba(255, 255, 255, .7);
+    color: var(--bx-black-soft);
     border: 3px solid transparent;
     border-top-left-radius: .35rem;
     border-top-right-radius: .35rem;
     font-weight: 700;
 }
 .nav-tabs .nav-link:hover {
-    color: var(--bx-white);
+    color: var(--bx-black);
     border-color: transparent;
 }
 .nav-tabs .nav-link.active {
@@ -361,7 +360,7 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
 
 .dex-tile--unknown { opacity: .4; filter: grayscale(1); }
 .dex-tile--seen { border-color: var(--bx-black); border-style: dashed; }
-.dex-tile--caught { border-color: var(--bx-red); background: #fdeaea; }
+.dex-tile--caught { border-color: var(--bx-red); background: var(--bx-white); }
 
 /* Type colors as a left accent stripe - kept as the real in-game type
    colors, unchanged, since they're part of the subject matter itself */
@@ -420,7 +419,7 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
 }
 .game-picker__card:has(.game-picker__radio:checked) {
     border-color: var(--bx-red);
-    background: #fdeaea;
+    background: var(--bx-white);
     box-shadow: var(--bx-shadow-hard-sm), 0 0 0 3px rgba(224, 15, 15, .25);
 }
 .game-picker__radio {
