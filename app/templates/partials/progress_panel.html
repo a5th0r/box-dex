@@ -1,7 +1,7 @@
 {% if progress.overall.total %}
 <div class="d-flex justify-content-between small mb-1">
     <span>Overall</span>
-    <span>{{ progress.overall.caught }} caught · {{ progress.overall.seen }} seen · {{ progress.overall.total }} total</span>
+    <span>{{ progress.overall.caught }} caught{% if save.track_seen %} · {{ progress.overall.seen }} seen{% endif %} · {{ progress.overall.total }} total</span>
 </div>
 <div class="progress mb-2" style="height: 18px;">
     <div class="progress-bar bg-success" style="width: {{ ((progress.overall.caught / progress.overall.total * 100)) | round(1) }}%"></div>
