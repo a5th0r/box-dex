@@ -16,17 +16,21 @@
     {% for save in saves %}
     <div class="col-12 col-md-6 col-lg-4">
         <div class="card h-100 shadow-sm">
-            {% if save.game.cover_url %}
-            <img src="{{ save.game.cover_url }}" class="save-card__cover" alt="{{ save.game.name }}" loading="lazy">
-            {% else %}
-            <div class="save-card__cover save-card__cover--placeholder">{{ save.game.name }}</div>
-            {% endif %}
             <div class="card-body">
-                <h5 class="card-title mb-1">{{ save.label }}</h5>
-                <p class="text-muted small mb-2">
-                    {{ save.game.name }}
-                    {% if save.trainer_name %} · Trainer: {{ save.trainer_name }}{% endif %}{% if save.trainer_id %} (ID: {{ save.trainer_id }}){% endif %}
-                </p>
+                <div class="d-flex gap-3 mb-3">
+                    {% if save.game.cover_url %}
+                    <img src="{{ save.game.cover_url }}" class="save-card__cover-thumb" alt="{{ save.game.name }}" loading="lazy">
+                    {% else %}
+                    <div class="save-card__cover-thumb save-card__cover-thumb--placeholder">{{ save.game.name }}</div>
+                    {% endif %}
+                    <div>
+                        <h5 class="card-title mb-1">{{ save.label }}</h5>
+                        <p class="text-muted small mb-0">
+                            {{ save.game.name }}
+                            {% if save.trainer_name %} · Trainer: {{ save.trainer_name }}{% endif %}{% if save.trainer_id %} (ID: {{ save.trainer_id }}){% endif %}
+                        </p>
+                    </div>
+                </div>
                 <div class="mb-3">
                     {% with progress = progress[save.id] %}
                     {% include "partials/progress_panel.html" %}
