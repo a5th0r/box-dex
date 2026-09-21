@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ save.label }} – BoxDex{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-start mb-3">
+<div class="d-flex justify-content-between align-items-start mb-3 gap-3">
     <div class="d-flex align-items-start gap-3">
         {% if save.game.cover_url %}
         <img src="{{ save.game.cover_url }}" alt="{{ save.game.name }}" class="save-detail__cover">
@@ -10,14 +10,18 @@
             <h1 class="h4 mb-1">{{ save.label }}</h1>
             <p class="text-muted mb-0">
                 {{ save.game.name }}{% if save.trainer_name %} · Trainer: {{ save.trainer_name }}{% endif %}{% if save.trainer_id %} (ID: {{ save.trainer_id }}){% endif %}
-                · <span class="badge text-bg-light border">{% if save.track_seen %}3 states{% else %}2 states{% endif %}</span>
-                · <span class="badge text-bg-light border">{% if save.hide_forms %}Forms hidden{% else %}Forms visible{% endif %}</span>
             </p>
         </div>
     </div>
-    <div>
-        <a href="/saves/{{ save.id }}/edit" class="btn btn-outline-secondary btn-sm">Edit</a>
-        <a href="/" class="btn btn-outline-secondary btn-sm">← Overview</a>
+    <div class="text-end flex-shrink-0">
+        <div class="mb-2">
+            <a href="/saves/{{ save.id }}/edit" class="btn btn-outline-secondary btn-sm">Edit</a>
+            <a href="/" class="btn btn-outline-secondary btn-sm">← Overview</a>
+        </div>
+        <div>
+            <span class="badge text-bg-light border">{% if save.track_seen %}3 states{% else %}2 states{% endif %}</span>
+            <span class="badge text-bg-light border">{% if save.hide_forms %}Forms hidden{% else %}Forms visible{% endif %}</span>
+        </div>
     </div>
 </div>
 
