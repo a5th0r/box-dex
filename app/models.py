@@ -122,6 +122,10 @@ class SaveFile(Base):
     game_id: Mapped[str] = mapped_column(ForeignKey("games.id"))
     notes: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    # Bumped automatically on any edit (label/trainer/settings). Combined
+    # with DexEntry.updated_at (catch activity) to sort the overview by
+    # "last touched" - see saves.py's index route.
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     # Controls the click cycle on the dex tiles:
     # True  -> unknown -> seen -> caught -> unknown (3 states)
     # False -> unknown -> caught -> unknown (2 states, no "seen")

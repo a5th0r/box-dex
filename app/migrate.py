@@ -22,6 +22,7 @@ _PENDING_COLUMNS: list[tuple[str, str, str]] = [
     ("save_files", "trainer_id", "VARCHAR(20)"),
     ("games", "game_type", "VARCHAR(20) NOT NULL DEFAULT 'game'"),
     ("games", "cover_url", "VARCHAR(500)"),
+    ("save_files", "updated_at", "TIMESTAMP"),
 ]
 
 

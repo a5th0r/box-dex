@@ -3,10 +3,11 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Game, SaveFile
+from ..models import DexEntry, Game, SaveFile
 from ..progress import save_progress
 
 router = APIRouter()
@@ -15,7 +16,24 @@ templates = Jinja2Templates(directory="app/templates")
 
 @router.get("/")
 def index(request: Request, db: Session = Depends(get_db)):
-    saves = db.query(SaveFile).order_by(SaveFile.created_at.desc()).all()
+    saves = db.query(SaveFile).all()
+
+    # "Last updated" combines two things: edits to the save itself
+    # (SaveFile.updated_at, bumped automatically by the ORM on any change)
+    # and catch/status activity (DexEntry.updated_at, per Pokemon). Done in
+    # Python rather than SQL because SQLite's multi-arg MAX() and
+    # Postgres's GREATEST() aren't interchangeable, and the save count for
+    # a personal tool is small enough that this is a non-issue.
+    last_entry_update = dict(
+        db.query(DexEntry.save_id, func.max(DexEntry.updated_at)).group_by(DexEntry.save_id).all()
+    )
+
+    def last_activity(save: SaveFile):
+        candidates = [save.created_at, save.updated_at, last_entry_update.get(save.id)]
+        return max(c for c in candidates if c is not None)
+
+    saves.sort(key=last_activity, reverse=True)
+
     progress = {save.id: save_progress(db, save) for save in saves}
     return templates.TemplateResponse(
         "index.html", {"request": request, "saves": saves, "progress": progress}
