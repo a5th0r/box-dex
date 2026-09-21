@@ -135,6 +135,47 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
 }
 .navbar-brand:hover { color: var(--bx-red) !important; }
 
+/* CSS-only Poke Ball icon, replacing the box emoji. Single element, all
+   geometry via ::before/::after, sized in em so it scales with whatever
+   font-size it's placed in (navbar-brand, the login page's h1, ...).
+   Adapted from https://codepen.io/itsjavi/pen/pvbrxzR (MIT) onto our own
+   red/white/black palette instead of the demo's default colors. */
+.pokeball-icon {
+    --pb-border-color: var(--bx-black); /* overridden to white on the black navbar, see below */
+    display: inline-block;
+    position: relative;
+    width: 1.1em;
+    height: 1.1em;
+    flex-shrink: 0;
+    vertical-align: -0.15em;
+    border-radius: 50%;
+    border: .14em solid var(--pb-border-color);
+    background: linear-gradient(to bottom, var(--bx-red) 50%, var(--bx-white) 50%);
+}
+.pokeball-icon::before {
+    /* the black band across the middle */
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: .14em;
+    background: var(--bx-black);
+    transform: translateY(-50%);
+}
+.pokeball-icon::after {
+    /* the center button: white core, black ring, white outer border */
+    content: "";
+    position: absolute;
+    inset: 50%;
+    transform: translate(-50%, -50%);
+    width: 38%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: .09em solid var(--bx-black);
+    background: radial-gradient(circle, var(--bx-white) 0 30%, var(--bx-black) 30% 45%, var(--bx-white) 45% 50%);
+}
+.navbar-brand .pokeball-icon { --pb-border-color: var(--bx-white); }
+
 /* =========================================================================
    Buttons — chunky, physically "pressable"
    ========================================================================= */
