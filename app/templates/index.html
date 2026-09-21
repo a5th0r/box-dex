@@ -32,7 +32,7 @@
                     </div>
                 </div>
                 <div class="mb-3">
-                    {% with progress = progress[save.id] %}
+                    {% with progress = progress[save.id], show_per_dex = False %}
                     {% include "partials/progress_panel.html" %}
                     {% endwith %}
                 </div>

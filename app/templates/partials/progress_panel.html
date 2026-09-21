@@ -1,12 +1,13 @@
 {% if progress.overall.total %}
+{% set pct = (progress.overall.caught / progress.overall.total * 100) | round(1) %}
 <div class="d-flex justify-content-between small mb-1">
     <span>Overall</span>
-    <span>{{ progress.overall.caught }} caught{% if save.track_seen %} · {{ progress.overall.seen }} seen{% endif %} · {{ progress.overall.total }} total</span>
+    <span>{{ progress.overall.caught }} caught{% if save.track_seen %} · {{ progress.overall.seen }} seen{% endif %} · {{ progress.overall.total }} total · {{ pct }}%</span>
 </div>
 <div class="progress mb-2" style="height: 18px;">
-    <div class="progress-bar bg-success" style="width: {{ ((progress.overall.caught / progress.overall.total * 100)) | round(1) }}%"></div>
+    <div class="progress-bar bg-success" style="width: {{ pct }}%"></div>
 </div>
-{% if progress.per_dex|length > 1 %}
+{% if progress.per_dex|length > 1 and (show_per_dex is not defined or show_per_dex) %}
 <div class="row g-2">
     {% for d in progress.per_dex %}
     <div class="col-6 col-md-4">
@@ -16,7 +17,7 @@
             <div class="progress-bar bg-secondary" style="width: {{ ((d.caught / d.total * 100)) | round(1) }}%"></div>
             {% endif %}
         </div>
-        <div class="small">{{ d.caught }}/{{ d.total }}</div>
+        <div class="small">{{ d.caught }}/{{ d.total }} · {{ ((d.caught / d.total * 100)) | round(1) if d.total else 0 }}%</div>
     </div>
     {% endfor %}
 </div>
