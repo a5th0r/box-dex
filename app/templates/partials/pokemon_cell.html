@@ -11,7 +11,11 @@
          loading="lazy" alt="{{ row.name }}"
          onerror="this.style.visibility='hidden'">
     <span class="dex-tile__name">{{ row.name }}</span>
-    {% if row.is_legendary or row.is_mythical %}<span class="dex-tile__badge">★</span>{% endif %}
+    {% if row.is_mythical %}
+    <span class="dex-tile__badge dex-tile__badge--mythical" title="Mythical">★</span>
+    {% elif row.is_legendary %}
+    <span class="dex-tile__badge dex-tile__badge--legendary" title="Legendary">★</span>
+    {% endif %}
     {% if row.is_form %}<span class="dex-tile__form-badge">F</span>{% endif %}
 </button>
 {% if include_progress_oob %}
