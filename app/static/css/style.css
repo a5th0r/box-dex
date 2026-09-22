@@ -449,18 +449,9 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
 /* =========================================================================
    Game selection when creating a save: cover grid instead of dropdown
    ========================================================================= */
-.game-picker__gen-label {
-    font-size: .75rem;
-    text-transform: uppercase;
-    letter-spacing: .06em;
-    color: var(--bx-red);
-    margin: 16px 0 6px;
-    font-weight: 700;
-}
-.game-picker__gen-label:first-child { margin-top: 0; }
 .game-picker__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
     gap: 10px;
 }
 .game-picker__card {

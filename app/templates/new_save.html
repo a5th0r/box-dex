@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% block title %}New Save{% endblock %}
 {% block content %}
-<h1 class="h4 mb-4">Create a new save</h1>
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <h1 class="h4 mb-0">Create a new save</h1>
+    <a href="/" class="btn btn-outline-secondary btn-sm">Cancel</a>
+</div>
 
 {% if no_data %}
 <div class="alert alert-warning">
@@ -9,78 +12,89 @@
     Please run <code>python cli.py sync</code> first and reload this page.
 </div>
 {% else %}
-<form action="/saves" method="post" class="col-12 col-md-8 col-lg-6">
-    <div class="mb-3">
-        <label class="form-label">Label</label>
-        <input type="text" name="label" class="form-control" placeholder="e.g. Shield - Main Save" required>
-    </div>
+<form action="/saves" method="post" class="col-12 col-md-10 col-lg-8">
     <div class="mb-3">
         <label class="form-label d-block">Game</label>
-        <div class="game-picker">
-        {% for gen, games_in_gen in games|groupby('gen') %}
-            <div class="game-picker__gen-label">Generation {{ gen }}</div>
-            <div class="game-picker__grid">
-            {% for game in games_in_gen %}
-                <label class="game-picker__card">
-                    <input type="radio" name="game_id" value="{{ game.id }}" required class="game-picker__radio">
-                    {% if game.cover_url %}
-                    <img src="{{ game.cover_url }}" alt="{{ game.name }}" class="game-picker__cover" loading="lazy">
-                    {% else %}
-                    <div class="game-picker__cover game-picker__cover--placeholder">{{ game.name }}</div>
-                    {% endif %}
-                    <span class="game-picker__name">{{ game.name }}</span>
-                </label>
-            {% endfor %}
-            </div>
+        <div class="game-picker__grid">
+        {% for game in games %}
+            <label class="game-picker__card">
+                <input type="radio" name="game_id" value="{{ game.id }}" required class="game-picker__radio">
+                {% if game.cover_url %}
+                <img src="{{ game.cover_url }}" alt="{{ game.name }}" class="game-picker__cover" loading="lazy">
+                {% else %}
+                <div class="game-picker__cover game-picker__cover--placeholder">{{ game.name }}</div>
+                {% endif %}
+                <span class="game-picker__name">{{ game.name }}</span>
+            </label>
         {% endfor %}
         </div>
         <div class="form-text">All dexes for this game (e.g. regional + national dex) are tracked automatically.
             Switch games don't have cover art available yet.</div>
     </div>
-    <div class="mb-3">
-        <label class="form-label d-block">Status mode</label>
-        <div class="form-check">
-            <input class="form-check-input" type="radio" name="track_seen" id="track-seen-full" value="1" checked>
-            <label class="form-check-label" for="track-seen-full">
-                3 states: unknown → seen → caught
-            </label>
+
+    <div id="save-details" class="d-none">
+        <div class="mb-3">
+            <label class="form-label">Label</label>
+            <input type="text" name="label" class="form-control" placeholder="e.g. Shield - Main Save" required>
         </div>
-        <div class="form-check">
-            <input class="form-check-input" type="radio" name="track_seen" id="track-seen-simple" value="0">
-            <label class="form-check-label" for="track-seen-simple">
-                2 states: unknown → caught (no "seen")
-            </label>
+        <div class="mb-3">
+            <label class="form-label d-block">Status mode</label>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="track_seen" id="track-seen-full" value="1" checked>
+                <label class="form-check-label" for="track-seen-full">
+                    3 states: unknown → seen → caught
+                </label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="track_seen" id="track-seen-simple" value="0">
+                <label class="form-check-label" for="track-seen-simple">
+                    2 states: unknown → caught (no "seen")
+                </label>
+            </div>
+            <div class="form-text">Can be changed later anytime under "Edit".</div>
         </div>
-        <div class="form-text">Can be changed later anytime under "Edit".</div>
+        <div class="mb-3">
+            <label class="form-label d-block">Forms</label>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="hide_forms" id="hide-forms-off" value="0" checked>
+                <label class="form-check-label" for="hide-forms-off">Show forms (e.g. regional variants)</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="hide_forms" id="hide-forms-on" value="1">
+                <label class="form-check-label" for="hide-forms-on">Hide forms</label>
+            </div>
+            <div class="form-text">Can be changed later anytime under "Edit".</div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-8">
+                <label class="form-label">Trainer name (optional)</label>
+                <input type="text" name="trainer_name" class="form-control">
+            </div>
+            <div class="col-4">
+                <label class="form-label">Trainer ID (optional)</label>
+                <input type="text" name="trainer_id" class="form-control" placeholder="e.g. 12345" inputmode="numeric" maxlength="20">
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Notes (optional)</label>
+            <textarea name="notes" class="form-control" rows="2"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Create</button>
+        <a href="/" class="btn btn-outline-secondary">Cancel</a>
     </div>
-    <div class="mb-3">
-        <label class="form-label d-block">Forms</label>
-        <div class="form-check">
-            <input class="form-check-input" type="radio" name="hide_forms" id="hide-forms-off" value="0" checked>
-            <label class="form-check-label" for="hide-forms-off">Show forms (e.g. regional variants)</label>
-        </div>
-        <div class="form-check">
-            <input class="form-check-input" type="radio" name="hide_forms" id="hide-forms-on" value="1">
-            <label class="form-check-label" for="hide-forms-on">Hide forms</label>
-        </div>
-        <div class="form-text">Can be changed later anytime under "Edit".</div>
-    </div>
-    <div class="row mb-3">
-        <div class="col-8">
-            <label class="form-label">Trainer name (optional)</label>
-            <input type="text" name="trainer_name" class="form-control">
-        </div>
-        <div class="col-4">
-            <label class="form-label">Trainer ID (optional)</label>
-            <input type="text" name="trainer_id" class="form-control" placeholder="e.g. 12345" inputmode="numeric" maxlength="20">
-        </div>
-    </div>
-    <div class="mb-3">
-        <label class="form-label">Notes (optional)</label>
-        <textarea name="notes" class="form-control" rows="2"></textarea>
-    </div>
-    <button type="submit" class="btn btn-primary">Create</button>
-    <a href="/" class="btn btn-outline-secondary">Cancel</a>
 </form>
+
+<script>
+(function () {
+    var grid = document.querySelector('.game-picker__grid');
+    var details = document.getElementById('save-details');
+    if (!grid || !details) return;
+    grid.addEventListener('change', function (event) {
+        if (event.target && event.target.name === 'game_id') {
+            details.classList.remove('d-none');
+        }
+    });
+})();
+</script>
 {% endif %}
 {% endblock %}
