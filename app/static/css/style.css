@@ -130,7 +130,7 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
 }
 .navbar-brand {
     font-family: 'Press Start 2P', 'Pixelify Sans', system-ui, sans-serif;
-    font-size: .85rem !important;
+    font-size: 1.3rem !important;
     color: var(--bx-white) !important;
 }
 .navbar-brand:hover { color: var(--bx-red) !important; }
@@ -141,7 +141,7 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
    Adapted from https://codepen.io/itsjavi/pen/pvbrxzR (MIT) onto our own
    red/white/black palette instead of the demo's default colors. */
 .pokeball-icon {
-    --pb-border-color: var(--bx-black); /* overridden to white on the black navbar, see below */
+    --pb-border-color: var(--bx-black);
     display: inline-block;
     position: relative;
     width: 1.1em;
@@ -174,7 +174,14 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
     border: .09em solid var(--bx-black);
     background: radial-gradient(circle, var(--bx-white) 0 30%, var(--bx-black) 30% 45%, var(--bx-white) 45% 50%);
 }
-.navbar-brand .pokeball-icon { --pb-border-color: var(--bx-white); }
+/* In the navbar the ball is the focal point: sized larger than the
+   wordmark text beside it (not just inherited 1:1 from font-size), and
+   with no separate border color override - black blends into the black
+   navbar, so only the ball's own red/white halves read against it. */
+.navbar-brand .pokeball-icon {
+    width: 1.7em;
+    height: 1.7em;
+}
 
 /* =========================================================================
    Buttons — chunky, physically "pressable"
@@ -515,14 +522,14 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
    of the save name/game name, same treatment as the detail page's cover
    ========================================================================= */
 .save-card__cover-thumb {
-    width: 64px;
-    height: 64px;
+    width: 96px;
+    height: 96px;
     flex-shrink: 0;
     object-fit: contain;
     background: var(--bx-white);
     border: 3px solid var(--bx-black);
-    border-radius: 6px;
-    padding: 4px;
+    border-radius: 8px;
+    padding: 6px;
 }
 .save-card__cover-thumb--placeholder {
     display: flex;
@@ -531,22 +538,22 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
     text-align: center;
     color: var(--bx-black-soft);
     background: var(--bx-white-dim);
-    font-size: .55rem;
+    font-size: .7rem;
     font-weight: 600;
     line-height: 1.15;
-    padding: 3px;
+    padding: 4px;
 }
 
 /* =========================================================================
-   Small cover thumbnail on the detail page
+   Cover thumbnail on the detail page
    ========================================================================= */
 .save-detail__cover {
-    width: 56px;
-    height: 56px;
+    width: 88px;
+    height: 88px;
     object-fit: contain;
     background: var(--bx-white);
     border: 3px solid var(--bx-black);
-    border-radius: 6px;
-    padding: 4px;
+    border-radius: 8px;
+    padding: 6px;
     box-shadow: var(--bx-shadow-hard-sm);
 }
