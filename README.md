@@ -6,8 +6,59 @@ central place. Reference data (games, Pokémon, Pokédexes) comes from the
 https://pokepc.github.io/dataset/.
 
 Stack: FastAPI · Jinja2 · HTMX · Bootstrap 5.3 · SQLAlchemy 2.0 · SQLite
-locally / Postgres (Neon) in production (same approach as
-anime-birthdays.com).
+locally / Postgres (Neon) in production.
+
+BoxDex is an unofficial, non-commercial fan project - see
+[License & data sources](#license--data-sources) below before self-hosting
+or forking it.
+
+## License & data sources
+
+BoxDex's own code is [MIT-licensed](LICENSE). At runtime it displays data
+and images pulled live from several third-party sources, each under its
+own terms - summarized here so anything you self-host or fork carries
+correct attribution:
+
+| Source | Used for | License |
+|---|---|---|
+| [PokePC Dataset](https://github.com/pokepc/dataset) | Games, Pokémon, Pokédex data | MIT |
+| [PokéAPI/sprites](https://github.com/PokeAPI/sprites) | Pokémon sprite images | [PokéAPI License](https://github.com/PokeAPI/pokeapi/blob/master/LICENSE.md) (BSD-3-Clause-style) |
+| [libretro-thumbnails](https://github.com/libretro-thumbnails) | Game box art / covers | **None** - see note below |
+| [Bootstrap](https://getbootstrap.com/) | CSS framework | MIT |
+| [htmx](https://htmx.org/) | AJAX/HTMX interactivity | 0BSD |
+| [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) & [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) (Google Fonts) | Pixel display/UI fonts | OFL |
+
+**PokePC Dataset** itself aggregates public Pokémon data and credits
+[Pokémon Showdown](https://pokemonshowdown.com/), [PokéAPI](https://pokeapi.co/),
+[Project Pokémon](https://github.com/projectpokemon), [Serebii.net](https://serebii.net/),
+and [Bulbapedia](https://bulbapedia.bulbagarden.net/) - credit flows through
+to them as well.
+
+**PokéAPI/sprites**: some sprite sets (e.g. the Gen 6+ style "B&W" sprites
+beyond #650, some Gen 9 front/back sprites) are community-contributed;
+PokéAPI's own README credits the [Smogon community](https://www.smogon.com/)
+and individual artists (DevMike123, JoseBaGra, KingOfThe-X-Roads,
+kyledovey/DoveKyle, and the many spriters listed in their
+[Special Thanks](https://github.com/PokeAPI/sprites#special-thanks)).
+
+**libretro-thumbnails - important caveat:** unlike the sources above, this
+project has **no license of its own** for the box art it hosts. Its
+maintainers have openly discussed this in
+[their own tracking issue](https://github.com/libretro-thumbnails/libretro-thumbnails/issues/6):
+the images are official cover art (copyrighted by Nintendo/the respective
+publisher), collected into a community archive without a formal
+redistribution license - by their own description, a "dark grey area."
+`app/covers.py` hotlinks a small, manually-curated set of these images
+(one URL per non-Switch game) rather than bundling any files. If you're
+self-hosting a fork and want to be conservative about this, the cleanest
+option is to delete `app/covers.py`'s URL table (or point `cover_url` at
+nothing) - the app degrades gracefully to a text placeholder wherever a
+cover is missing, exactly like it already does for every Switch game.
+
+**Trademarks:** Pokémon and all related names, images, and trademarks are
+property of Nintendo, Creatures Inc., and GAME FREAK inc. This project is
+not affiliated with, endorsed, sponsored, or approved by any of the above,
+PokePC, PokéAPI, or libretro.
 
 ## Setup
 
@@ -212,6 +263,8 @@ cli.py              `python cli.py sync` / `generate-secret` / `hash-password`
 .python-version     Python version pin for local tooling (pyenv etc.) -
                     Render needs PYTHON_VERSION set manually in its
                     dashboard, it doesn't reliably read this file
+LICENSE             MIT license for BoxDex's own code (see "License & data
+                    sources" above for the third-party assets it displays)
 ```
 
 ## Data model (short version)
@@ -264,17 +317,15 @@ out-of-band swap after every tile click.
 
 - **Cover artwork**: creating a save shows a cover grid instead of a
   dropdown (`app/covers.py`); game covers also appear on every save card
-  in the overview and small on the detail page. Source:
-  [libretro-thumbnails](https://github.com/libretro-thumbnails) (the
-  RetroArch project's boxart collection). Covers GB/GBC/GBA/GameCube/
-  DS/3DS; **Switch games** (Sword/Shield, Scarlet/Violet, Legends:
-  Arceus/Z-A, Brilliant Diamond/Shining Pearl, Let's Go) have **no
-  cover**, because RetroArch doesn't emulate Switch games and the
-  collection doesn't include them accordingly - a plain placeholder with
-  the game name is shown instead. Every stored URL was manually verified
-  against the real source (no generic URL template possible, since the
-  filenames follow the No-Intro naming convention with region/language
-  tags).
+  in the overview and small on the detail page. Covers GB/GBC/GBA/
+  GameCube/DS/3DS; **Switch games** (Sword/Shield, Scarlet/Violet,
+  Legends: Arceus/Z-A, Brilliant Diamond/Shining Pearl, Let's Go) have
+  **no cover** and show a text placeholder instead, since the source
+  collection doesn't include Switch titles. Every stored URL was manually
+  verified against the real source (no generic URL template possible,
+  since the filenames follow the No-Intro naming convention with region/
+  language tags). See [License & data sources](#license--data-sources)
+  above for an important caveat about this source's licensing.
 
 - **Editing**: label, trainer name, trainer ID, notes, and status mode can
   be changed
@@ -321,11 +372,12 @@ needed is simpler than maintaining a schedule.
   tool. To change the password, generate a new hash
   (`python cli.py hash-password`) and update `AUTH_PASSWORD_HASH` in
   `.env`, then restart. No 2FA either.
-- **Sprites**: loaded from `PokeAPI/sprites` (public GitHub repo) via the
-  national dex number; not part of the PokePC dataset itself. For
-  forms/regional variants the sprite can therefore be a mismatch - a good
-  next step would be resolving it more precisely via `refs.pkApiId`/
-  `refs.showdown` from the Pokemon detail data.
+- **Sprites**: loaded from PokéAPI/sprites (see
+  [License & data sources](#license--data-sources)) via the national dex
+  number; not part of the PokePC dataset itself. For forms/regional
+  variants the sprite can therefore be a mismatch - a good next step
+  would be resolving it more precisely via `refs.pkApiId`/`refs.showdown`
+  from the Pokemon detail data.
 - **Box presets** (`classic`/`modern`) from PokePC aren't wired up yet -
   could later be used to build a box view instead of just a grid/list.
 - **No caching of the raw PokePC JSON** - every sync reloads everything.

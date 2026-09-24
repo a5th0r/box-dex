@@ -6,6 +6,14 @@ It does NOT cover Nintendo Switch games, since RetroArch doesn't emulate
 the Switch - Sword/Shield, Scarlet/Violet, Legends: Arceus/Z-A etc. are
 therefore intentionally left without a cover (see Game.cover_url = None).
 
+IMPORTANT - licensing: unlike this project's other data sources,
+libretro-thumbnails has no license of its own for the box art it hosts.
+Its maintainers have openly discussed this (see
+https://github.com/libretro-thumbnails/libretro-thumbnails/issues/6) - the
+images are official, copyrighted cover art collected into a community
+archive without a formal redistribution license. See the "License & data
+sources" section in README.md before relying on this in your own fork.
+
 Filenames follow the No-Intro naming convention with region/language tags
 and can't be derived algorithmically from the PokePC id - hence a static,
 manually verified mapping instead of a generic template. Every URL was
