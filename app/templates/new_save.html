@@ -12,7 +12,7 @@
     Please run <code>python cli.py sync</code> first and reload this page.
 </div>
 {% else %}
-<form action="/saves" method="post" class="col-12 col-md-10 col-lg-8">
+<form action="/saves" method="post">
     <div class="mb-3">
         <label class="form-label d-block">Game</label>
         <div class="game-picker__grid">
@@ -32,7 +32,7 @@
             Switch games don't have cover art available yet.</div>
     </div>
 
-    <div id="save-details" class="d-none">
+    <div id="save-details" class="d-none col-12 col-md-10 col-lg-8">
         <div class="mb-3">
             <label class="form-label">Label</label>
             <input type="text" name="label" class="form-control" placeholder="e.g. Shield - Main Save" required>
