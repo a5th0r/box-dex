@@ -1,5 +1,17 @@
-.venv
+# Secrets - never commit these
+.env
+
+# Local database
+boxdex.db
 *.db
+
+# Python
 __pycache__/
 *.pyc
+.venv/
+venv/
+
+# Editors/OS
 .DS_Store
+.vscode/
+.idea/
