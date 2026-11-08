@@ -1,76 +1,20 @@
-"""Cover URLs for games - with multiple sources.
+"""Cover URLs for games - IGDB only.
 
-Priority order:
-1. libretro-thumbnails (GB/GBC/GBA/GC/DS/3DS) - high quality, verified
-2. IGDB (Switch/Gen 8+) - direct URLs from IGDB CDN (fetched during sync, stored in DB)
-3. Local static files (manual override) - app/static/covers/{game_id}.png
+All covers fetched from IGDB during sync and stored directly in Game.cover_url.
+No libretro-thumbnails, no local cache.
 
 IMPORTANT - licensing:
-- libretro-thumbnails: no formal license for box art (community archive)
 - IGDB: covers provided via API, check https://api-docs.igdb.com/#images for usage terms
-- Local files: your responsibility
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from urllib.parse import quote
 
 from .config import settings
 
-_BASE = "https://raw.githubusercontent.com/libretro-thumbnails"
-
-# Local covers directory (manual override only)
+# Local covers directory (manual override only - rare cases)
 _LOCAL_COVERS_DIR = Path(__file__).parent / "static" / "covers"
-
-
-def _url(system: str, filename: str) -> str:
-    return f"{_BASE}/{system}/master/Named_Boxarts/{quote(filename)}.png"
-
-
-# PokePC game id -> (libretro-thumbnails repo, filename without ".png")
-_COVER_FILES: dict[str, tuple[str, str]] = {
-    # Gen 1 - Game Boy
-    "rb-r": ("Nintendo_-_Game_Boy", "Pokemon - Red Version (USA, Europe) (SGB Enhanced)"),
-    "rb-b": ("Nintendo_-_Game_Boy", "Pokemon - Blue Version (USA, Europe) (SGB Enhanced)"),
-    "y": ("Nintendo_-_Game_Boy", "Pokemon - Yellow Version - Special Pikachu Edition (USA, Europe) (CGB+SGB Enhanced)"),
-    # Gen 2 - Game Boy Color
-    "gs-g": ("Nintendo_-_Game_Boy_Color", "Pokemon - Gold Version (USA, Europe) (SGB Enhanced) (GB Compatible)"),
-    "gs-s": ("Nintendo_-_Game_Boy_Color", "Pokemon - Silver Version (USA, Europe) (SGB Enhanced) (GB Compatible)"),
-    "c": ("Nintendo_-_Game_Boy_Color", "Pokemon - Crystal Version (USA)"),
-    # Gen 3 - Game Boy Advance
-    "rs-r": ("Nintendo_-_Game_Boy_Advance", "Pokemon - Ruby Version (USA, Europe)"),
-    "rs-s": ("Nintendo_-_Game_Boy_Advance", "Pokemon - Sapphire Version (USA, Europe)"),
-    "e": ("Nintendo_-_Game_Boy_Advance", "Pokemon - Emerald Version (USA, Europe)"),
-    "frlg-fr": ("Nintendo_-_Game_Boy_Advance", "Pokemon - FireRed Version (USA)"),
-    "frlg-lg": ("Nintendo_-_Game_Boy_Advance", "Pokemon - LeafGreen Version (USA)"),
-    # Gen 3 spin-offs - GameCube
-    "col": ("Nintendo_-_GameCube", "Pokemon Colosseum (USA)"),
-    "xd": ("Nintendo_-_GameCube", "Pokemon XD - Gale of Darkness (USA)"),
-    # Gen 4 - Nintendo DS
-    "dp-d": ("Nintendo_-_Nintendo_DS", "Pokemon - Diamond Version (USA) (Rev 5)"),
-    "dp-p": ("Nintendo_-_Nintendo_DS", "Pokemon - Pearl Version (USA) (Rev 5)"),
-    "pt": ("Nintendo_-_Nintendo_DS", "Pokemon - Platinum Version (USA)"),
-    "hgss-hg": ("Nintendo_-_Nintendo_DS", "Pokemon - HeartGold Version (USA)"),
-    "hgss-ss": ("Nintendo_-_Nintendo_DS", "Pokemon - SoulSilver Version (USA)"),
-    # Gen 5 - Nintendo DS
-    "bw-b": ("Nintendo_-_Nintendo_DS", "Pokemon - Black Version (USA, Europe) (NDSi Enhanced)"),
-    "bw-w": ("Nintendo_-_Nintendo_DS", "Pokemon - White Version (USA, Europe) (NDSi Enhanced)"),
-    "b2w2-b2": ("Nintendo_-_Nintendo_DS", "Pokemon - Black Version 2 (USA, Europe) (NDSi Enhanced)"),
-    "b2w2-w2": ("Nintendo_-_Nintendo_DS", "Pokemon - White Version 2 (USA, Europe) (NDSi Enhanced)"),
-    # Gen 6 - Nintendo 3DS
-    "xy-x": ("Nintendo_-_Nintendo_3DS", "Pokemon X (USA)"),
-    "xy-y": ("Nintendo_-_Nintendo_3DS", "Pokemon Y (USA)"),
-    "oras-or": ("Nintendo_-_Nintendo_3DS", "Pokemon Omega Ruby (USA)"),
-    "oras-as": ("Nintendo_-_Nintendo_3DS", "Pokemon Alpha Sapphire (USA)"),
-    # Gen 7 - Nintendo 3DS
-    "sm-s": ("Nintendo_-_Nintendo_3DS", "Pokemon Sun (USA) (En,Ja,Fr,De,Es,It,Zh,Ko)"),
-    "sm-m": ("Nintendo_-_Nintendo_3DS", "Pokemon Moon (USA) (En,Ja,Fr,De,Es,It,Zh,Ko)"),
-    "usum-us": ("Nintendo_-_Nintendo_3DS", "Pokemon Ultra Sun (USA) (En,Ja,Fr,De,Es,It,Zh,Ko)"),
-    "usum-um": ("Nintendo_-_Nintendo_3DS", "Pokemon Ultra Moon (USA) (En,Ja,Fr,De,Es,It,Zh,Ko)"),
-    # Gen 7 Let's Go - Switch (not in libretro)
-    # Gen 8/9/10 Switch games - covered via IGDB during sync (stored directly in DB)
-}
 
 
 def _local_cover_path(game_id: str) -> Path | None:
@@ -78,36 +22,18 @@ def _local_cover_path(game_id: str) -> Path | None:
     path = _LOCAL_COVERS_DIR / f"{game_id}.png"
     if path.exists():
         return path
-    # Also check common alternatives (e.g., swsh-sw vs swsh)
-    for alt in (f"{game_id.split('-')[0]}.png",):
-        alt_path = _LOCAL_COVERS_DIR / alt
-        if alt_path.exists():
-            return alt_path
     return None
 
 
 def resolve_cover_url(game_id: str) -> str | None:
-    """Resolve cover URL for a game (static sources only).
+    """Resolve cover URL for a game (local override only).
 
-    Args:
-        game_id: PokePC game ID (e.g., "swsh-sw", "sv-s")
-
-    Returns:
-        Cover URL from libretro-thumbnails or local override, or None if no static cover.
-        IGDB covers are stored directly in DB during sync, not resolved here.
+    All standard covers come from IGDB via sync and are stored in DB.
+    This only checks for manual override files in app/static/covers/.
     """
-    # 1. libretro-thumbnails (Gen 1-7, non-Switch)
-    entry = _COVER_FILES.get(game_id)
-    if entry:
-        system, filename = entry
-        return _url(system, filename)
-
-    # 2. Local static file (manual override only)
     local_path = _local_cover_path(game_id)
     if local_path:
         return f"/static/covers/{local_path.name}"
-
-    # 3. No static cover (Gen 8+ Switch games get IGDB URL from DB)
     return None
 
 
@@ -124,7 +50,7 @@ def get_local_cover_url(game_id: str) -> str | None:
 async def fetch_igdb_cover_url(game_id: str, game_name: str, gen: int) -> str | None:
     """Fetch cover URL from IGDB. Returns direct IGDB CDN URL (https://images.igdb.com/...).
 
-    No local caching - URL stored directly in Game.cover_url in DB.
+    Used by sync to populate Game.cover_url for ALL games.
     """
     from .igdb import get_igdb_client
 

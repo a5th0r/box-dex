@@ -59,7 +59,7 @@ def _upsert_games(db: Session, games: list[dict]) -> None:
                 gen=g["gen"],
                 series=g["series"],
                 game_type=g.get("type", "game"),
-                cover_url=resolve_cover_url(g["id"]),  # static covers only (Gen 1-7)
+                cover_url=resolve_cover_url(g["id"]),  # local override only (rare)
                 release_date=g.get("releaseDate"),
                 region=g.get("region"),
                 platforms=g.get("platforms", []),
@@ -125,21 +125,21 @@ def _upsert_pokedexes(db: Session, pokedexes: list[dict]) -> None:
 
 
 async def _fetch_igdb_covers(games: list[dict]) -> dict[str, str]:
-    """Fetch IGDB cover URLs for games without static covers.
+    """Fetch IGDB cover URLs for all games without local override.
 
     Returns dict of game_id -> IGDB cover URL (direct https://images.igdb.com/...).
-    Only runs for Gen 8+ (Switch) games where libretro-thumbnails has no covers.
+    Runs for ALL games (Gen 1-10+) since we use IGDB exclusively.
     No local caching - URLs served directly from IGDB CDN.
     """
-    # Filter games that need IGDB covers: Gen 8+ and no static cover
+    # Filter games that need IGDB covers: no local override cover
     candidates = [
         g for g in games
-        if g["gen"] >= 8 and not resolve_cover_url(g["id"])
+        if not resolve_cover_url(g["id"])
     ]
     if not candidates:
         return {}
 
-    logger.info("Fetching IGDB covers for %d games (Gen 8+)...", len(candidates))
+    logger.info("Fetching IGDB covers for %d games (all generations)...", len(candidates))
 
     results = {}
     # Process with some concurrency but not too aggressive
@@ -195,7 +195,7 @@ async def run_sync() -> dict[str, int]:
     finally:
         db.close()
 
-    # Fetch IGDB covers for Gen 8+ games (async, after main commit)
+    # Fetch IGDB covers for all games without local override (async, after main commit)
     cover_updates = await _fetch_igdb_covers(games)
     if cover_updates:
         await _update_game_covers(cover_updates)
