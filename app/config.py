@@ -24,6 +24,16 @@ class Settings(BaseSettings):
     login_rate_limit_attempts: int = 5
     login_rate_limit_window_minutes: int = 15
 
+    # -- Google OAuth (optional) -------------------------------------------
+    # If set, enables "Sign in with Google" button on login page.
+    # If auth_username/auth_password_hash are NOT set, ONLY Google login is shown.
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = "http://localhost:8000/auth/google/callback"
+    # Comma-separated list of allowed email addresses (e.g. "you@gmail.com,other@domain.com").
+    # Empty = allow any Google account. Use this to restrict access to your account(s).
+    allowed_google_emails: str = ""
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

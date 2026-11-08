@@ -4,7 +4,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from ..auth import login_rate_limiter, verify_password
+from ..auth import get_oauth, has_password_auth, login_rate_limiter, verify_password
 from ..config import settings
 
 router = APIRouter()
@@ -23,7 +23,21 @@ def _client_key(request: Request) -> str:
 def login_form(request: Request, next: str = "/"):
     if request.session.get("authenticated"):
         return RedirectResponse(url=next or "/", status_code=303)
-    return templates.TemplateResponse("login.html", {"request": request, "error": None, "next": next})
+
+    # Check which auth methods are available
+    google_oauth_enabled = get_oauth() is not None
+    password_auth_enabled = has_password_auth()
+
+    return templates.TemplateResponse(
+        "login.html",
+        {
+            "request": request,
+            "error": None,
+            "next": next,
+            "google_oauth_enabled": google_oauth_enabled,
+            "password_auth_enabled": password_auth_enabled,
+        },
+    )
 
 
 @router.post("/login")
@@ -42,6 +56,8 @@ def login_submit(
                 "request": request,
                 "next": next,
                 "error": "Too many failed attempts. Please wait a few minutes and try again.",
+                "google_oauth_enabled": get_oauth() is not None,
+                "password_auth_enabled": has_password_auth(),
             },
             status_code=429,
         )
@@ -51,7 +67,13 @@ def login_submit(
         login_rate_limiter.record_failure(client_key)
         return templates.TemplateResponse(
             "login.html",
-            {"request": request, "next": next, "error": "Invalid username or password."},
+            {
+                "request": request,
+                "next": next,
+                "error": "Invalid username or password.",
+                "google_oauth_enabled": get_oauth() is not None,
+                "password_auth_enabled": has_password_auth(),
+            },
             status_code=401,
         )
 
@@ -59,6 +81,53 @@ def login_submit(
     request.session.clear()
     request.session["authenticated"] = True
     return RedirectResponse(url=next or "/", status_code=303)
+
+
+@router.get("/auth/google")
+async def google_login(request: Request, next: str = "/"):
+    """Initiate Google OAuth flow."""
+    oauth = get_oauth()
+    if not oauth:
+        return RedirectResponse(url="/login?error=oauth_not_configured", status_code=303)
+
+    # Store the next URL in session for after callback
+    request.session["next"] = next
+
+    redirect_uri = settings.google_redirect_uri
+    return await oauth.google.authorize_redirect(request, redirect_uri)
+
+
+@router.get("/auth/google/callback")
+async def google_callback(request: Request):
+    """Handle Google OAuth callback."""
+    oauth = get_oauth()
+    if not oauth:
+        return RedirectResponse(url="/login?error=oauth_not_configured", status_code=303)
+
+    try:
+        token = await oauth.google.authorize_access_token(request)
+    except Exception:
+        return RedirectResponse(url="/login?error=google_auth_failed", status_code=303)
+
+    user_info = token.get("userinfo")
+    if not user_info or not user_info.get("email"):
+        return RedirectResponse(url="/login?error=google_auth_failed", status_code=303)
+
+    # Check if email is allowed (if restriction is configured)
+    allowed_emails = settings.allowed_google_emails
+    if allowed_emails:
+        allowed_list = [email.strip().lower() for email in allowed_emails.split(",")]
+        if user_info["email"].lower() not in allowed_list:
+            return RedirectResponse(url="/login?error=unauthorized_email", status_code=403)
+
+    # Successful authentication
+    request.session.clear()
+    request.session["authenticated"] = True
+    request.session["user_email"] = user_info["email"]
+    request.session["user_name"] = user_info.get("name", "")
+
+    next_url = request.session.pop("next", "/")
+    return RedirectResponse(url=next_url, status_code=303)
 
 
 @router.post("/logout")

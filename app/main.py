@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from .auth import AuthMiddleware
+from .auth import AuthMiddleware, has_password_auth, is_google_oauth_enabled
 from .config import settings
 from .database import Base, engine
 from .migrate import ensure_schema
@@ -23,22 +23,33 @@ ensure_schema(engine)
 # point of adding auth before a public deploy - an app that quietly starts
 # with no real login because an env var was forgotten is worse than one
 # that refuses to start at all.
+# Require EITHER password auth (username + password_hash) OR Google OAuth.
 _missing = [
     name
     for name, value in (
         ("SECRET_KEY", settings.secret_key),
-        ("AUTH_USERNAME", settings.auth_username),
-        ("AUTH_PASSWORD_HASH", settings.auth_password_hash),
     )
     if not value
 ]
 if _missing:
     raise RuntimeError(
-        "BoxDex refuses to start without auth configured. Missing: "
+        "BoxDex refuses to start without SECRET_KEY configured. Missing: "
         + ", ".join(_missing)
-        + ". Set them in .env (see .env.example) - SECRET_KEY via "
-        "`python cli.py generate-secret`, AUTH_PASSWORD_HASH via "
-        "`python cli.py hash-password`."
+        + ". Set it in .env (see .env.example) - generate via "
+        "`python cli.py generate-secret`."
+    )
+
+# Check that at least one auth method is configured
+password_auth = has_password_auth()
+google_oauth = is_google_oauth_enabled()
+
+if not password_auth and not google_oauth:
+    raise RuntimeError(
+        "BoxDex refuses to start without any authentication method configured.\n"
+        "Configure EITHER:\n"
+        "  - Username/password: AUTH_USERNAME and AUTH_PASSWORD_HASH (generate via `python cli.py hash-password`)\n"
+        "  - Google OAuth: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET\n"
+        "See .env.example for details."
     )
 
 

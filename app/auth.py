@@ -6,6 +6,8 @@ Deliberately simple, matching the scope of a personal one-user tool:
 - Session cookie signed by Starlette's SessionMiddleware (app/main.py),
   itself keyed by SECRET_KEY. No server-side session store needed since
   the only thing we track is `{"authenticated": True}`.
+- Google OAuth (optional): "Sign in with Google" for easier access.
+  If auth_username/auth_password_hash are not set, ONLY Google login is shown.
 - A small in-memory rate limiter against password-guessing. This resets
   on every process restart and isn't shared across multiple workers -
   fine for a single-container personal deployment, NOT a substitute for
@@ -21,6 +23,7 @@ from __future__ import annotations
 import time
 
 import bcrypt
+from authlib.integrations.starlette_client import OAuth
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -28,8 +31,8 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from .config import settings
 
 # Paths reachable without a session. Static assets need to stay open so the
-# login page itself can load its CSS.
-_PUBLIC_PATHS = {"/login", "/logout"}
+# login page itself can load its CSS. OAuth callback paths also need public access.
+_PUBLIC_PATHS = {"/login", "/logout", "/auth/google", "/auth/google/callback"}
 _PUBLIC_PREFIXES = ("/static/",)
 
 
@@ -75,6 +78,34 @@ login_rate_limiter = _LoginRateLimiter(
     max_attempts=settings.login_rate_limit_attempts,
     window_seconds=settings.login_rate_limit_window_minutes * 60,
 )
+
+# Google OAuth client (lazily initialized when credentials are configured)
+_oauth: OAuth | None = None
+
+
+def get_oauth() -> OAuth | None:
+    """Returns configured OAuth client or None if Google OAuth is not configured."""
+    global _oauth
+    if _oauth is None and settings.google_client_id and settings.google_client_secret:
+        _oauth = OAuth()
+        _oauth.register(
+            name="google",
+            client_id=settings.google_client_id,
+            client_secret=settings.google_client_secret,
+            server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
+            client_kwargs={"scope": "openid email profile"},
+        )
+    return _oauth
+
+
+def is_google_oauth_enabled() -> bool:
+    """Check if Google OAuth is configured and available."""
+    return get_oauth() is not None
+
+
+def has_password_auth() -> bool:
+    """Check if username/password auth is configured."""
+    return bool(settings.auth_username and settings.auth_password_hash)
 
 
 class AuthMiddleware(BaseHTTPMiddleware):
