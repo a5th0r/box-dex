@@ -34,6 +34,20 @@ class Settings(BaseSettings):
     # Empty = allow any Google account. Use this to restrict access to your account(s).
     allowed_google_emails: str = ""
 
+    # -- IGDB Cover API (optional) -----------------------------------------
+    # Enables automatic cover download for Switch games (Gen 8+) during sync.
+    # Get credentials at: https://dev.twitch.tv/console/apps
+    # 1. Create App -> "Client ID" & "Client Secret"
+    # 2. OAuth Redirect URL: any (not used for client credentials flow)
+    # 3. Category: "Game" or "Other"
+    igdb_client_id: str = ""
+    igdb_client_secret: str = ""
+    # Cover size: "cover_small" (90x128), "cover_big" (264x374), "screenshot_big" (889x500), etc.
+    # See https://api-docs.igdb.com/#image-endpoint
+    igdb_cover_size: str = "cover_big"
+    # Local cache directory for downloaded covers (relative to app root)
+    covers_cache_dir: str = "app/static/covers"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

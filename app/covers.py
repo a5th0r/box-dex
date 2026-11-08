@@ -1,36 +1,30 @@
-"""Cover URLs for games whose boxart is available in the libretro-thumbnails project.
+"""Cover URLs for games - with multiple sources.
 
-libretro-thumbnails (https://github.com/libretro-thumbnails) collects
-boxart for systems RetroArch can emulate (GB/GBC/GBA/N64/GameCube/DS/3DS).
-It does NOT cover Nintendo Switch games, since RetroArch doesn't emulate
-the Switch - Sword/Shield, Scarlet/Violet, Legends: Arceus/Z-A etc. are
-therefore intentionally left without a cover (see Game.cover_url = None).
+Priority order:
+1. libretro-thumbnails (GB/GBC/GBA/GC/DS/3DS) - high quality, verified
+2. IGDB (Switch/Gen 8+) - fetched during sync, cached locally
+3. Local static files (manual override) - app/static/covers/{game_id}.png
 
-IMPORTANT - licensing: unlike this project's other data sources,
-libretro-thumbnails has no license of its own for the box art it hosts.
-Its maintainers have openly discussed this (see
-https://github.com/libretro-thumbnails/libretro-thumbnails/issues/6) - the
-images are official, copyrighted cover art collected into a community
-archive without a formal redistribution license. See the "License & data
-sources" section in README.md before relying on this in your own fork.
-
-Filenames follow the No-Intro naming convention with region/language tags
-and can't be derived algorithmically from the PokePC id - hence a static,
-manually verified mapping instead of a generic template. Every URL was
-tested live against raw.githubusercontent.com (as of: 2026-09).
-
-To add new entries: look up the file in the respective repo at
-https://github.com/libretro-thumbnails/<System>/tree/master/Named_Boxarts
+IMPORTANT - licensing:
+- libretro-thumbnails: no formal license for box art (community archive)
+- IGDB: covers provided via API, check https://api-docs.igdb.com/#images for usage terms
+- Local files: your responsibility
 """
 
 from __future__ import annotations
 
+from pathlib import Path
+from urllib.parse import quote
+
+from .config import settings
+
 _BASE = "https://raw.githubusercontent.com/libretro-thumbnails"
+
+# Local covers directory (populated by sync or manually)
+_LOCAL_COVERS_DIR = Path(__file__).parent / "static" / "covers"
 
 
 def _url(system: str, filename: str) -> str:
-    from urllib.parse import quote
-
     return f"{_BASE}/{system}/master/Named_Boxarts/{quote(filename)}.png"
 
 
@@ -74,16 +68,78 @@ _COVER_FILES: dict[str, tuple[str, str]] = {
     "sm-m": ("Nintendo_-_Nintendo_3DS", "Pokemon Moon (USA) (En,Ja,Fr,De,Es,It,Zh,Ko)"),
     "usum-us": ("Nintendo_-_Nintendo_3DS", "Pokemon Ultra Sun (USA) (En,Ja,Fr,De,Es,It,Zh,Ko)"),
     "usum-um": ("Nintendo_-_Nintendo_3DS", "Pokemon Ultra Moon (USA) (En,Ja,Fr,De,Es,It,Zh,Ko)"),
-    # From Gen 7 "Let's Go" onward as well as Gen 8/9/10 are Nintendo Switch
-    # titles - not covered by libretro-thumbnails (see module docstring),
-    # so intentionally no entry: lgpe-lgp, lgpe-lge, swsh-sw, swsh-sh,
-    # bdsp-bd, bdsp-sp, la, sv-s, sv-v, lza, wiwa-wi, wiwa-wa.
+    # Gen 7 Let's Go - Switch (not in libretro)
+    # Gen 8/9/10 Switch games - covered via IGDB during sync
 }
 
 
-def resolve_cover_url(game_id: str) -> str | None:
+def _local_cover_path(game_id: str) -> Path | None:
+    """Check if a local cover file exists for this game."""
+    path = _LOCAL_COVERS_DIR / f"{game_id}.png"
+    if path.exists():
+        return path
+    # Also check common alternatives (e.g., swsh-sw vs swsh)
+    for alt in (f"{game_id.split('-')[0]}.png",):
+        alt_path = _LOCAL_COVERS_DIR / alt
+        if alt_path.exists():
+            return alt_path
+    return None
+
+
+def resolve_cover_url(game_id: str, game_name: str | None = None, gen: int | None = None) -> str | None:
+    """Resolve cover URL for a game.
+
+    Args:
+        game_id: PokePC game ID (e.g., "swsh-sw", "sv-s")
+        game_name: Game name for IGDB search (optional, used if no static cover)
+        gen: Generation number for platform filtering (optional)
+
+    Returns:
+        Cover URL (external or local /static/covers/...), or None if no cover found.
+    """
+    # 1. libretro-thumbnails (Gen 1-7, non-Switch)
     entry = _COVER_FILES.get(game_id)
-    if not entry:
+    if entry:
+        system, filename = entry
+        return _url(system, filename)
+
+    # 2. Local static file (manual override or cached from IGDB)
+    local_path = _local_cover_path(game_id)
+    if local_path:
+        return f"/static/covers/{local_path.name}"
+
+    # 3. IGDB cover (for Switch games Gen 8+) - URL only, actual download happens in sync
+    # The sync process downloads and caches covers locally, so this returns None
+    # unless the cover was already cached. For real-time lookup, use get_igdb_cover_url()
+    return None
+
+
+def get_local_cover_url(game_id: str) -> str | None:
+    """Get local cover URL if file exists (for templates)."""
+    local_path = _local_cover_path(game_id)
+    if local_path:
+        return f"/static/covers/{local_path.name}"
+    return None
+
+
+# --- Async IGDB lookup (for sync process) ---
+
+async def fetch_and_cache_igdb_cover(game_id: str, game_name: str, gen: int) -> str | None:
+    """Fetch cover from IGDB and cache locally. Returns local URL on success."""
+    from .igdb import get_igdb_client
+
+    client = get_igdb_client()
+    if not client.is_configured():
         return None
-    system, filename = entry
-    return _url(system, filename)
+
+    cover_url = await client.find_cover_for_pokepc_game(game_name, gen)
+    if not cover_url:
+        return None
+
+    # Download and cache locally
+    local_path = _LOCAL_COVERS_DIR / f"{game_id}.png"
+    success = await client.download_cover(cover_url, local_path)
+    if success:
+        return f"/static/covers/{game_id}.png"
+
+    return None
