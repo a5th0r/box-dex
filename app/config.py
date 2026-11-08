@@ -5,7 +5,7 @@ class Settings(BaseSettings):
     """Central configuration, overridable via .env / environment variables."""
 
     database_url: str = "sqlite:///./boxdex.db"
-    pokepc_base_url: str = "https://pokepc.github.io/dataset/v8"
+    pokepc_base_url: str = "https://pokepc.github.io/dataset/v6"
     sync_concurrency: int = 10
 
     # -- Auth --------------------------------------------------------------
