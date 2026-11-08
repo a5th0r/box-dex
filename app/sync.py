@@ -16,7 +16,7 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 from .database import SessionLocal
-from .covers import fetch_and_cache_igdb_cover, resolve_cover_url
+from .covers import fetch_igdb_cover_url, resolve_cover_url
 from .models import Game, Pokedex, PokedexEntry, PokemonSpecies
 from .pokepc_client import PokePCClient
 
@@ -59,7 +59,7 @@ def _upsert_games(db: Session, games: list[dict]) -> None:
                 gen=g["gen"],
                 series=g["series"],
                 game_type=g.get("type", "game"),
-                cover_url=resolve_cover_url(g["id"]),  # static covers only
+                cover_url=resolve_cover_url(g["id"]),  # static covers only (Gen 1-7)
                 release_date=g.get("releaseDate"),
                 region=g.get("region"),
                 platforms=g.get("platforms", []),
@@ -125,10 +125,11 @@ def _upsert_pokedexes(db: Session, pokedexes: list[dict]) -> None:
 
 
 async def _fetch_igdb_covers(games: list[dict]) -> dict[str, str]:
-    """Fetch and cache IGDB covers for games without static covers.
+    """Fetch IGDB cover URLs for games without static covers.
 
-    Returns dict of game_id -> local cover URL for games where cover was fetched.
+    Returns dict of game_id -> IGDB cover URL (direct https://images.igdb.com/...).
     Only runs for Gen 8+ (Switch) games where libretro-thumbnails has no covers.
+    No local caching - URLs served directly from IGDB CDN.
     """
     # Filter games that need IGDB covers: Gen 8+ and no static cover
     candidates = [
@@ -146,7 +147,7 @@ async def _fetch_igdb_covers(games: list[dict]) -> dict[str, str]:
 
     async def fetch_one(game: dict) -> tuple[str, str | None]:
         async with semaphore:
-            cover_url = await fetch_and_cache_igdb_cover(game["id"], game["name"], game["gen"])
+            cover_url = await fetch_igdb_cover_url(game["id"], game["name"], game["gen"])
             return game["id"], cover_url
 
     tasks = [fetch_one(g) for g in candidates]
@@ -154,7 +155,7 @@ async def _fetch_igdb_covers(games: list[dict]) -> dict[str, str]:
         game_id, cover_url = await coro
         if cover_url:
             results[game_id] = cover_url
-            logger.info("Cached IGDB cover for %s", game_id)
+            logger.info("Fetched IGDB cover for %s: %s", game_id, cover_url)
 
     return results
 
