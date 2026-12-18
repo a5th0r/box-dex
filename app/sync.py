@@ -16,7 +16,7 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 from .database import SessionLocal
-from .covers import fetch_igdb_cover_url, resolve_cover_url
+from .covers import apply_cover_urls, resolve_cover_url
 from .models import Game, Pokedex, PokedexEntry, PokemonSpecies
 from .pokepc_client import PokePCClient
 
@@ -59,7 +59,7 @@ def _upsert_games(db: Session, games: list[dict]) -> None:
                 gen=g["gen"],
                 series=g["series"],
                 game_type=g.get("type", "game"),
-                cover_url=resolve_cover_url(g["id"]),  # local override only (rare)
+                cover_url=resolve_cover_url(g["id"]),
                 release_date=g.get("releaseDate"),
                 region=g.get("region"),
                 platforms=g.get("platforms", []),
@@ -124,61 +124,6 @@ def _upsert_pokedexes(db: Session, pokedexes: list[dict]) -> None:
             )
 
 
-async def _fetch_igdb_covers(games: list[dict]) -> dict[str, str]:
-    """Fetch IGDB cover URLs for all games without local override.
-
-    Returns dict of game_id -> IGDB cover URL (direct https://images.igdb.com/...).
-    Runs for ALL games (Gen 1-10+) since we use IGDB exclusively.
-    No local caching - URLs served directly from IGDB CDN.
-    """
-    # Filter games that need IGDB covers: no local override cover
-    candidates = [
-        g for g in games
-        if not resolve_cover_url(g["id"])
-    ]
-    if not candidates:
-        return {}
-
-    logger.info("Fetching IGDB covers for %d games (all generations)...", len(candidates))
-
-    results = {}
-    # Process with some concurrency but not too aggressive
-    semaphore = asyncio.Semaphore(3)
-
-    async def fetch_one(game: dict) -> tuple[str, str | None]:
-        async with semaphore:
-            cover_url = await fetch_igdb_cover_url(game["id"], game["name"], game["gen"])
-            return game["id"], cover_url
-
-    tasks = [fetch_one(g) for g in candidates]
-    for coro in asyncio.as_completed(tasks):
-        game_id, cover_url = await coro
-        if cover_url:
-            results[game_id] = cover_url
-            logger.info("Fetched IGDB cover for %s: %s", game_id, cover_url)
-
-    return results
-
-
-async def _update_game_covers(cover_updates: dict[str, str]) -> None:
-    """Update Game.cover_url in DB with newly fetched IGDB covers."""
-    if not cover_updates:
-        return
-
-    db = SessionLocal()
-    try:
-        for game_id, cover_url in cover_updates.items():
-            db.query(Game).filter(Game.id == game_id).update({"cover_url": cover_url})
-        db.commit()
-        logger.info("Updated %d game cover URLs in database", len(cover_updates))
-    except Exception:
-        db.rollback()
-        logger.exception("Failed to update game covers in DB")
-        raise
-    finally:
-        db.close()
-
-
 async def run_sync() -> dict[str, int]:
     client = PokePCClient()
     games, pokemon, pokedexes = await _fetch_all(client)
@@ -188,6 +133,8 @@ async def run_sync() -> dict[str, int]:
         _upsert_games(db, games)
         _upsert_pokemon(db, pokemon)
         _upsert_pokedexes(db, pokedexes)
+        db.flush()
+        apply_cover_urls(db)
         db.commit()
     except Exception:
         db.rollback()
@@ -195,14 +142,7 @@ async def run_sync() -> dict[str, int]:
     finally:
         db.close()
 
-    # Fetch IGDB covers for all games without local override (async, after main commit)
-    cover_updates = await _fetch_igdb_covers(games)
-    if cover_updates:
-        await _update_game_covers(cover_updates)
-
     stats = {"games": len(games), "pokemon": len(pokemon), "pokedexes": len(pokedexes)}
-    if cover_updates:
-        stats["covers_fetched"] = len(cover_updates)
     logger.info("Sync complete: %s", stats)
     return stats
 

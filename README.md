@@ -23,7 +23,7 @@ correct attribution:
 |---|---|---|
 | [PokePC Dataset](https://github.com/pokepc/dataset) | Games, Pokémon, Pokédex data | MIT |
 | [PokéAPI/sprites](https://github.com/PokeAPI/sprites) | Pokémon sprite images | [PokéAPI License](https://github.com/PokeAPI/pokeapi/blob/master/LICENSE.md) (BSD-3-Clause-style) |
-| [libretro-thumbnails](https://github.com/libretro-thumbnails) | Game box art / covers | **None** - see note below |
+| [IGDB](https://www.igdb.com) | Game box art / covers | [IGDB API terms](https://api-docs.igdb.com/) - attribution required, see note below |
 | [Bootstrap](https://getbootstrap.com/) | CSS framework | MIT |
 | [htmx](https://htmx.org/) | AJAX/HTMX interactivity | 0BSD |
 | [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) & [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) (Google Fonts) | Pixel display/UI fonts | OFL |
@@ -41,24 +41,20 @@ and individual artists (DevMike123, JoseBaGra, KingOfThe-X-Roads,
 kyledovey/DoveKyle, and the many spriters listed in their
 [Special Thanks](https://github.com/PokeAPI/sprites#special-thanks)).
 
-**libretro-thumbnails - important caveat:** unlike the sources above, this
-project has **no license of its own** for the box art it hosts. Its
-maintainers have openly discussed this in
-[their own tracking issue](https://github.com/libretro-thumbnails/libretro-thumbnails/issues/6):
-the images are official cover art (copyrighted by Nintendo/the respective
-publisher), collected into a community archive without a formal
-redistribution license - by their own description, a "dark grey area."
-`app/covers.py` hotlinks a small, manually-curated set of these images
-(one URL per non-Switch game) rather than bundling any files. If you're
-self-hosting a fork and want to be conservative about this, the cleanest
-option is to delete `app/covers.py`'s URL table (or point `cover_url` at
-nothing) - the app degrades gracefully to a text placeholder wherever a
-cover is missing, exactly like it already does for every Switch game.
+**IGDB covers:** `app/covers.py` maps every PokePC game id to an IGDB
+game (by slug) and its cover image id, and the app hotlinks the cover from
+IGDB's image CDN (`images.igdb.com`, size `t_cover_big`, 264x352). IGDB
+asks for user-facing attribution, which the page footer provides. The
+cover art itself remains copyrighted by Nintendo / The Pokémon Company -
+IGDB doesn't license the artwork, it only distributes it. If you're
+self-hosting a fork and want to be conservative about this, empty the
+`IGDB_COVERS` table in `app/covers.py`; the app then shows a text
+placeholder wherever a cover is missing.
 
 **Trademarks:** Pokémon and all related names, images, and trademarks are
 property of Nintendo, Creatures Inc., and GAME FREAK inc. This project is
 not affiliated with, endorsed, sponsored, or approved by any of the above,
-PokePC, PokéAPI, or libretro.
+PokePC, PokéAPI, or IGDB.
 
 ## Setup
 
@@ -250,7 +246,8 @@ app/
                      + own data (SaveFile, DexEntry)
   pokepc_client.py  Async client for the static PokePC API
   sync.py           Upsert logic: PokePC -> local DB
-  covers.py         Static PokePC game id -> box art URL mapping
+  covers.py         Curated PokePC game id -> IGDB cover mapping
+  igdb.py           Minimal IGDB API client (only for `cli.py verify-covers`)
   migrate.py        Lightweight ad-hoc schema migration (SQLite + Postgres)
   auth.py           Password hashing, session auth middleware, rate limiter
   routers/
@@ -259,7 +256,7 @@ app/
     saves.py        Create/list/delete saves
     dex.py          Dex grid per save, status toggle via HTMX
   templates/        Jinja2 (Bootstrap + HTMX, no dedicated JS framework)
-cli.py              `python cli.py sync` / `generate-secret` / `hash-password`
+cli.py              `python cli.py sync` / `generate-secret` / `hash-password` / `verify-covers`
 .python-version     Python version pin for local tooling (pyenv etc.) -
                     Render needs PYTHON_VERSION set manually in its
                     dashboard, it doesn't reliably read this file
@@ -316,16 +313,19 @@ out-of-band swap after every tile click.
   than fighting selector specificity.
 
 - **Cover artwork**: creating a save shows a cover grid instead of a
-  dropdown (`app/covers.py`); game covers also appear on every save card
-  in the overview and small on the detail page. Covers GB/GBC/GBA/
-  GameCube/DS/3DS; **Switch games** (Sword/Shield, Scarlet/Violet,
-  Legends: Arceus/Z-A, Brilliant Diamond/Shining Pearl, Let's Go) have
-  **no cover** and show a text placeholder instead, since the source
-  collection doesn't include Switch titles. Every stored URL was manually
-  verified against the real source (no generic URL template possible,
-  since the filenames follow the No-Intro naming convention with region/
-  language tags). See [License & data sources](#license--data-sources)
-  above for an important caveat about this source's licensing.
+  dropdown; game covers also appear on every save card in the overview
+  and small on the detail page. Every game PokePC lists - all editions
+  from Red/Blue to Winds/Waves, the DLCs, GO, HOME, Pokopia, Champions -
+  has a cover from IGDB, all in the same 3:4 format. The mapping in
+  `app/covers.py` is curated by hand on purpose: PokePC names are bare
+  edition names ("Red", "X", "Sword"), and an IGDB name search for those
+  returns unrelated games. Sets like "Red & Blue" reuse their first
+  edition's cover. The URLs are written into the database on every app
+  start and sync, so a deploy alone rolls out mapping changes.
+  `python cli.py verify-covers` (needs `IGDB_CLIENT_ID`/`IGDB_CLIENT_SECRET`)
+  checks the table against the IGDB API and prints any cover IGDB has
+  since replaced. A new game: look it up on IGDB or Backloggd (same slugs
+  and cover ids) and add one line to `IGDB_COVERS`.
 
 - **Editing**: label, trainer name, trainer ID, notes, and status mode can
   be changed

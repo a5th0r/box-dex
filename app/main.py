@@ -7,6 +7,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from .auth import AuthMiddleware, has_password_auth, is_google_oauth_enabled
 from .config import settings
+from .covers import apply_cover_urls_on_startup
 from .database import Base, engine
 from .migrate import ensure_schema
 from .routers import admin, auth, dex, saves
@@ -59,6 +60,7 @@ async def lifespan(app: FastAPI):
     # ~1-2 minute PokePC sync. Only actually does anything the very first
     # time the app boots against an empty database - see the docstring on
     # ensure_initial_sync().
+    apply_cover_urls_on_startup()
     asyncio.create_task(ensure_initial_sync())
     yield
 

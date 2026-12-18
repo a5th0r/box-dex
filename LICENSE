@@ -26,8 +26,8 @@ This license covers BoxDex's own source code only. BoxDex displays data and
 images from several third-party sources at runtime (Pokemon/game/dex data,
 sprites, box art, fonts) - those are NOT covered by the license above and
 carry their own terms. See the "License & data sources" section in README.md
-for details, including one source (game box art) with no clear license of
-its own.
+for details, including the game box art (served via IGDB, copyrighted by
+the publishers).
 
 Pokemon and all related names, images, and trademarks are property of
 Nintendo, Creatures Inc., and GAME FREAK inc. BoxDex is an unofficial,

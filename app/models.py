@@ -38,7 +38,7 @@ class Game(Base):
     gen: Mapped[int] = mapped_column(Integer)
     series: Mapped[str] = mapped_column(String(20))
     game_type: Mapped[str] = mapped_column(String(20), default="game")  # game | set | superset | dlc
-    cover_url: Mapped[str | None] = mapped_column(String(500), nullable=True)  # None for Switch games (see covers.py)
+    cover_url: Mapped[str | None] = mapped_column(String(500), nullable=True)  # IGDB cover, set from covers.py on startup/sync
     release_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
     region: Mapped[str | None] = mapped_column(String(50), nullable=True)
     platforms: Mapped[list] = mapped_column(JSON, default=list)

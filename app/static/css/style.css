@@ -482,10 +482,13 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
     margin-bottom: -14px;
     accent-color: var(--bx-red);
 }
+/* All covers are IGDB t_cover_big (264x352, 3:4), so every cover box uses
+   the same 3:4 portrait shape; object-fit: cover only matters for the
+   rare image that's off by a pixel or two. */
 .game-picker__cover {
     width: 72px;
-    height: 72px;
-    object-fit: contain;
+    height: 96px;
+    object-fit: cover;
     border-radius: 4px;
 }
 .game-picker__cover--placeholder {
@@ -513,14 +516,13 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
    of the save name/game name, same treatment as the detail page's cover
    ========================================================================= */
 .save-card__cover-thumb {
-    width: 96px;
+    width: 72px;
     height: 96px;
     flex-shrink: 0;
-    object-fit: contain;
+    object-fit: cover;
     background: var(--bx-white);
     border: 3px solid var(--bx-black);
     border-radius: 8px;
-    padding: 6px;
 }
 .save-card__cover-thumb--placeholder {
     display: flex;
@@ -539,12 +541,12 @@ h4.h4, h1.h4 { font-size: 1rem; } /* our pages mostly use h1.h4 for compact page
    Cover thumbnail on the detail page
    ========================================================================= */
 .save-detail__cover {
-    width: 88px;
+    width: 66px;
     height: 88px;
-    object-fit: contain;
+    flex-shrink: 0;
+    object-fit: cover;
     background: var(--bx-white);
     border: 3px solid var(--bx-black);
     border-radius: 8px;
-    padding: 6px;
     box-shadow: var(--bx-shadow-hard-sm);
 }
