@@ -8,6 +8,9 @@ Deliberately simple, matching the scope of a personal one-user tool:
   the only thing we track is `{"authenticated": True}`.
 - Google OAuth (optional): "Sign in with Google" for easier access.
   If auth_username/auth_password_hash are not set, ONLY Google login is shown.
+  Requires ALLOWED_GOOGLE_EMAILS - without an allowlist, any Google
+  account could sign in, so the app refuses to start (app/main.py) and
+  the callback rejects everyone (fail closed).
 - A small in-memory rate limiter against password-guessing. This resets
   on every process restart and isn't shared across multiple workers -
   fine for a single-container personal deployment, NOT a substitute for
@@ -101,6 +104,18 @@ def get_oauth() -> OAuth | None:
 def is_google_oauth_enabled() -> bool:
     """Check if Google OAuth is configured and available."""
     return get_oauth() is not None
+
+
+def allowed_google_emails() -> set[str]:
+    """Normalized ALLOWED_GOOGLE_EMAILS. Empty set = nobody may sign in."""
+    return {e.strip().lower() for e in settings.allowed_google_emails.split(",") if e.strip()}
+
+
+def safe_next_url(next_url: str | None) -> str:
+    """Only allow same-site relative redirects after login (no open redirect)."""
+    if not next_url or not next_url.startswith("/") or next_url.startswith("//") or "\\" in next_url:
+        return "/"
+    return next_url
 
 
 def has_password_auth() -> bool:

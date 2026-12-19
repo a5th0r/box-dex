@@ -30,8 +30,8 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     google_client_secret: str = ""
     google_redirect_uri: str = "http://localhost:8000/auth/google/callback"
-    # Comma-separated list of allowed email addresses (e.g. "you@gmail.com,other@domain.com").
-    # Empty = allow any Google account. Use this to restrict access to your account(s).
+    # Comma-separated list of allowed email addresses (e.g. "you@example.com,other@example.com").
+    # Required when Google OAuth is configured - main.py refuses to start without it.
     allowed_google_emails: str = ""
 
     # -- IGDB API (optional) ----------------------------------------------

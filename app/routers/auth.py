@@ -4,7 +4,14 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from ..auth import get_oauth, has_password_auth, login_rate_limiter, verify_password
+from ..auth import (
+    allowed_google_emails,
+    get_oauth,
+    has_password_auth,
+    login_rate_limiter,
+    safe_next_url,
+    verify_password,
+)
 from ..config import settings
 
 router = APIRouter()
@@ -19,10 +26,16 @@ def _client_key(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+# Error codes the OAuth flow passes back via /login?error=... - anything
+# else in that query parameter is ignored rather than echoed to the page.
+_OAUTH_ERRORS = {"oauth_not_configured", "google_auth_failed", "unauthorized_email"}
+
+
 @router.get("/login")
-def login_form(request: Request, next: str = "/"):
+def login_form(request: Request, next: str = "/", error: str | None = None):
+    next = safe_next_url(next)
     if request.session.get("authenticated"):
-        return RedirectResponse(url=next or "/", status_code=303)
+        return RedirectResponse(url=next, status_code=303)
 
     # Check which auth methods are available
     google_oauth_enabled = get_oauth() is not None
@@ -32,7 +45,7 @@ def login_form(request: Request, next: str = "/"):
         "login.html",
         {
             "request": request,
-            "error": None,
+            "error": error if error in _OAUTH_ERRORS else None,
             "next": next,
             "google_oauth_enabled": google_oauth_enabled,
             "password_auth_enabled": password_auth_enabled,
@@ -47,6 +60,7 @@ def login_submit(
     password: str = Form(...),
     next: str = Form("/"),
 ):
+    next = safe_next_url(next)
     client_key = _client_key(request)
 
     if login_rate_limiter.is_locked_out(client_key):
@@ -80,7 +94,7 @@ def login_submit(
     login_rate_limiter.reset(client_key)
     request.session.clear()
     request.session["authenticated"] = True
-    return RedirectResponse(url=next or "/", status_code=303)
+    return RedirectResponse(url=next, status_code=303)
 
 
 @router.get("/auth/google")
@@ -91,7 +105,7 @@ async def google_login(request: Request, next: str = "/"):
         return RedirectResponse(url="/login?error=oauth_not_configured", status_code=303)
 
     # Store the next URL in session for after callback
-    request.session["next"] = next
+    request.session["next"] = safe_next_url(next)
 
     redirect_uri = settings.google_redirect_uri
     return await oauth.google.authorize_redirect(request, redirect_uri)
@@ -110,15 +124,14 @@ async def google_callback(request: Request):
         return RedirectResponse(url="/login?error=google_auth_failed", status_code=303)
 
     user_info = token.get("userinfo")
-    if not user_info or not user_info.get("email"):
+    if not user_info or not user_info.get("email") or not user_info.get("email_verified"):
         return RedirectResponse(url="/login?error=google_auth_failed", status_code=303)
 
-    # Check if email is allowed (if restriction is configured)
-    allowed_emails = settings.allowed_google_emails
-    if allowed_emails:
-        allowed_list = [email.strip().lower() for email in allowed_emails.split(",")]
-        if user_info["email"].lower() not in allowed_list:
-            return RedirectResponse(url="/login?error=unauthorized_email", status_code=403)
+    # Fail closed: an empty allowlist admits nobody (main.py also refuses to
+    # start in that state). BoxDex is single-user, so every account that
+    # gets in sees the same data.
+    if user_info["email"].lower() not in allowed_google_emails():
+        return RedirectResponse(url="/login?error=unauthorized_email", status_code=303)
 
     # Successful authentication
     request.session.clear()
@@ -126,7 +139,7 @@ async def google_callback(request: Request):
     request.session["user_email"] = user_info["email"]
     request.session["user_name"] = user_info.get("name", "")
 
-    next_url = request.session.pop("next", "/")
+    next_url = safe_next_url(request.session.pop("next", "/"))
     return RedirectResponse(url=next_url, status_code=303)
 
 

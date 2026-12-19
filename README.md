@@ -1,7 +1,9 @@
 # BoxDex
 
-Personal tracker for catch progress across multiple Pokémon saves, in one
-central place. Reference data (games, Pokémon, Pokédexes) comes from the
+Self-hosted tracker for catch progress across multiple Pokémon saves, in one
+central place. Each instance belongs to one person: deploy your own copy
+(free on Render + Neon, or anywhere with Docker) and track every save
+from Red/Blue to the latest release. Reference data (games, Pokémon, Pokédexes) comes from the
 [PokePC Dataset](https://github.com/pokepc/dataset) via its static API at
 https://pokepc.github.io/dataset/.
 
@@ -11,6 +13,26 @@ locally / Postgres (Neon) in production.
 BoxDex is an unofficial, non-commercial fan project - see
 [License & data sources](#license--data-sources) below before self-hosting
 or forking it.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/a5th0r/box-dex)
+
+| All saves at a glance | Dex grid per save |
+|---|---|
+| ![Overview of all saves with cover art and progress bars](docs/overview.png) | ![Dex grid with caught, seen and missing Pokémon](docs/dex.png) |
+
+## Quick start: host your own
+
+Pick one:
+
+- **Render + Neon (free, no server to maintain):** click the button
+  above, then follow [Deploying to Render + Neon](#deploying-to-render--neon).
+- **Docker on your own machine/VPS/NAS:** see
+  [Self-hosting with Docker](#self-hosting-with-docker).
+- **Local only:** see [Setup](#setup).
+
+Whichever you pick, you need a login - either a username + password hash
+or Google sign-in restricted to your own address (see
+[Auth & public deployment](#auth--public-deployment)).
 
 ## License & data sources
 
@@ -87,7 +109,16 @@ even with the correct password.
 
 BoxDex ships with a simple single-user session login (`app/auth.py`,
 `app/routers/auth.py`) - built for exactly one thing: keeping this
-personal tracker private once it's reachable from the internet.
+personal tracker private once it's reachable from the internet. One
+instance = one user: everyone who can log in sees and edits the same
+saves, so each person self-hosts their own copy.
+
+Configure at least one login method:
+
+- **Username + password** (`AUTH_USERNAME` + `AUTH_PASSWORD_HASH`) - the
+  default, described below.
+- **Sign in with Google** (optional, details below) - can replace or
+  complement the password login.
 
 - **Password**: never stored in plaintext, only as a bcrypt hash
   (`AUTH_PASSWORD_HASH`). Generate it with `python cli.py hash-password`.
@@ -115,7 +146,26 @@ personal tracker private once it's reachable from the internet.
   `AUTH_PASSWORD_HASH` is missing, the app refuses to start rather than
   silently running unprotected.
 
-**Before deploying publicly**, make sure of two things beyond the app
+### Optional: Sign in with Google
+
+1. In the [Google Cloud console](https://console.cloud.google.com/apis/credentials),
+   create an **OAuth client ID** of type *Web application*.
+2. Add `https://<your-domain>/auth/google/callback` as an authorized
+   redirect URI (and `http://localhost:8000/auth/google/callback` for
+   local development).
+3. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`
+   (the same callback URL), and **`ALLOWED_GOOGLE_EMAILS`** - a
+   comma-separated list of the Google accounts allowed in.
+
+`ALLOWED_GOOGLE_EMAILS` is mandatory: without it any Google account could
+sign in and see your saves, so BoxDex refuses to start when Google OAuth
+is configured but the allowlist is empty. Only verified Google email
+addresses are accepted. If you leave `AUTH_USERNAME`/`AUTH_PASSWORD_HASH`
+unset, the login page shows only the Google button.
+
+### Before deploying publicly
+
+Make sure of two things beyond the app
 itself:
 1. **Real HTTPS in front of it** (reverse proxy with a valid cert - e.g.
    Caddy with automatic Let's Encrypt). `SESSION_COOKIE_SECURE=true`
@@ -132,13 +182,13 @@ itself:
 
 ## Deploying to Render + Neon
 
-Both have a genuinely free tier as of writing (Sept 2026) - Railway and
-Fly.io have both dropped theirs. One caveat: Render's *own* free Postgres
-now expires 30 days after creation, so Neon (which doesn't have that
-limit) is the right pairing for the database, same as anime-birthdays.
+Both have a free tier at the time of writing (check their current
+pricing pages). One caveat: Render's *own* free Postgres expires 30 days
+after creation, so Neon (which doesn't have that limit) is the better
+pairing for the database.
 
-There's no `render.yaml` blueprint here - set the service up directly in
-Render's dashboard, it's a handful of fields.
+The repo ships a [`render.yaml`](render.yaml) Blueprint, so the service
+itself is one click; you only bring the database and your login.
 
 ### 1. Create the database (Neon)
 
@@ -162,11 +212,29 @@ Render's dashboard, it's a handful of fields.
 ### 2. Generate your auth credentials locally
 
 ```bash
-python cli.py generate-secret  # -> SECRET_KEY
 python cli.py hash-password    # prompts for a password, prints -> AUTH_PASSWORD_HASH
 ```
 
-### 3. Push to GitHub, then create the service on Render
+(`SECRET_KEY` is generated by Render when you use the Blueprint. For a
+manual setup, create one with `python cli.py generate-secret`.)
+
+### 3a. Create the service from the Blueprint (recommended)
+
+1. Fork this repo (or click the **Deploy to Render** button at the top,
+   which does the same from the original repo).
+2. On [Render](https://render.com): **New** → **Blueprint**, pick your
+   fork.
+3. Render asks for the values marked `sync: false` in `render.yaml`:
+   - `DATABASE_URL` → the Neon connection string from step 1, with
+     `+psycopg` added
+   - `AUTH_USERNAME` → your login username
+   - `AUTH_PASSWORD_HASH` → from step 2
+4. Apply. Everything else (Python version, start command with proxy
+   headers, health check, `SECRET_KEY`) comes from the Blueprint. To use
+   Google sign-in instead or as well, add the `GOOGLE_*` and
+   `ALLOWED_GOOGLE_EMAILS` variables afterwards under **Environment**.
+
+### 3b. Or create the service by hand
 
 1. Push this repo to a GitHub repo (Render deploys from a repo, not a zip
    upload).
@@ -186,13 +254,11 @@ python cli.py hash-password    # prompts for a password, prints -> AUTH_PASSWORD
      `+psycopg` added
    - `AUTH_USERNAME` → your login username
    - `AUTH_PASSWORD_HASH` → from step 2
-   - `SECRET_KEY` → from step 2
-   - `POKEPC_BASE_URL` → `https://pokepc.github.io/dataset`
-   - `SYNC_CONCURRENCY` → `10`
-   - `SESSION_MAX_AGE_DAYS` → `30`
-   - `SESSION_COOKIE_SECURE` → `true`
-   - `LOGIN_RATE_LIMIT_ATTEMPTS` → `5`
-   - `LOGIN_RATE_LIMIT_WINDOW_MINUTES` → `15`
+   - `SECRET_KEY` → from `python cli.py generate-secret`
+
+   Everything else has a sensible default (see `.env.example`), including
+   `POKEPC_BASE_URL` - only override it if you know the dataset moved;
+   PokePC serves its API under a versioned path (currently `/v6`).
 6. **Health Check Path:** `/login`
 7. Deploy.
 
@@ -236,6 +302,42 @@ a restart just means the process is fresh, not that the data is gone
   unexpectedly`. Verified by killing a live Postgres connection mid-test
   and confirming the next request still returns 200 instead of crashing.
 
+## Self-hosting with Docker
+
+The [`Dockerfile`](Dockerfile) builds a small image that stores its
+SQLite database on a volume at `/data` - no external database needed.
+
+```bash
+docker build -t boxdex .
+
+# Generate credentials (or run cli.py with a local Python install)
+docker run --rm boxdex python cli.py generate-secret
+docker run --rm -it boxdex python cli.py hash-password
+
+docker run -d --name boxdex --restart unless-stopped \
+  -p 8000:8000 -v boxdex-data:/data \
+  -e SECRET_KEY='...' \
+  -e AUTH_USERNAME='you' \
+  -e AUTH_PASSWORD_HASH='$2b$12$...' \
+  boxdex
+```
+
+Put an HTTPS reverse proxy in front of it (e.g. Caddy:
+`reverse_proxy localhost:8000`) - see
+[Before deploying publicly](#before-deploying-publicly). Two settings to
+know:
+
+- `FORWARDED_ALLOW_IPS` - the reverse proxy's IP(s), so the login rate
+  limiter sees real client IPs via `X-Forwarded-For` (uvicorn defaults to
+  `127.0.0.1`; with Docker networking use the proxy container's address).
+- `SESSION_COOKIE_SECURE=false` - only for trying it out over plain
+  `http://localhost`; keep it `true` behind HTTPS.
+
+To use Postgres instead of SQLite, set `DATABASE_URL` to a
+`postgresql+psycopg://...` URL. The first start syncs the PokePC data in
+the background (~1-2 minutes); later syncs run from **Sync data** in the
+navbar.
+
 ## Project structure
 
 ```
@@ -260,6 +362,9 @@ cli.py              `python cli.py sync` / `generate-secret` / `hash-password` /
 .python-version     Python version pin for local tooling (pyenv etc.) -
                     Render needs PYTHON_VERSION set manually in its
                     dashboard, it doesn't reliably read this file
+Dockerfile          Container image for self-hosting (SQLite on /data)
+render.yaml         Render Blueprint (one-click deploy)
+docs/               README screenshots
 LICENSE             MIT license for BoxDex's own code (see "License & data
                     sources" above for the third-party assets it displays)
 ```
@@ -366,7 +471,7 @@ from the running app at `/admin/sync`. No scheduled job (cron/GitHub
 Action) - PokePC changes rarely enough that triggering it by hand when
 needed is simpler than maintaining a schedule.
 
-## Known gaps in this first draft (intentionally kept simple)
+## Known limitations (intentionally kept simple)
 
 - **Single user only, no password reset UI** - by design for a personal
   tool. To change the password, generate a new hash

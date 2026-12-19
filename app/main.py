@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from .auth import AuthMiddleware, has_password_auth, is_google_oauth_enabled
+from .auth import AuthMiddleware, allowed_google_emails, has_password_auth, is_google_oauth_enabled
 from .config import settings
 from .covers import apply_cover_urls_on_startup
 from .database import Base, engine
@@ -49,8 +49,18 @@ if not password_auth and not google_oauth:
         "BoxDex refuses to start without any authentication method configured.\n"
         "Configure EITHER:\n"
         "  - Username/password: AUTH_USERNAME and AUTH_PASSWORD_HASH (generate via `python cli.py hash-password`)\n"
-        "  - Google OAuth: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET\n"
+        "  - Google OAuth: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and ALLOWED_GOOGLE_EMAILS\n"
         "See .env.example for details."
+    )
+
+# BoxDex is single-user: every signed-in visitor sees and edits the same
+# data. Google OAuth without an allowlist would let ANY Google account in,
+# so refuse to start instead of silently exposing the tracker.
+if google_oauth and not allowed_google_emails():
+    raise RuntimeError(
+        "BoxDex refuses to start: Google OAuth is configured but ALLOWED_GOOGLE_EMAILS is empty, "
+        "which would let any Google account sign in. Set ALLOWED_GOOGLE_EMAILS to a comma-separated "
+        "list of the account(s) allowed to use this instance."
     )
 
 

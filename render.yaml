@@ -1,0 +1,30 @@
+# One-click Render Blueprint for BoxDex - see README "Deploying to Render + Neon".
+# Render asks for every `sync: false` value when you create the Blueprint;
+# SECRET_KEY is generated for you.
+services:
+  - type: web
+    name: boxdex
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # --proxy-headers + --forwarded-allow-ips='*' let the login rate limiter
+    # (app/auth.py) see the real visitor IP from Render's edge proxy. Safe on
+    # Render because the service is only reachable through that edge.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /login
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.14
+      - key: SECRET_KEY
+        generateValue: true
+      # Neon pooled connection string with the scheme changed to
+      # postgresql+psycopg:// (see README).
+      - key: DATABASE_URL
+        sync: false
+      # Output of `python cli.py hash-password`, plus the username you want.
+      - key: AUTH_USERNAME
+        sync: false
+      - key: AUTH_PASSWORD_HASH
+        sync: false
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
